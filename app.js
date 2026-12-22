@@ -345,33 +345,46 @@ async function ortosDe(f){const R=await Promise.all(ORTOS.map(async o=>({...o,..
 function bbxM(ms){let a0=99,a1=-99,o0=999,o1=-999;
 ms.forEach(m=>(m.g||[]).forEach(p=>p.forEach(q=>{for(let i=0;i<q.length;i+=2){const c=q[i];if(c[0]<o0)o0=c[0];if(c[0]>o1)o1=c[0];if(c[1]<a0)a0=c[1];if(c[1]>a1)a1=c[1]}})));
 return a1<-90?null:[a0,o0,a1,o1]}
-function panelAdm(ms,sel,pt,W,tit,col){
-const b=bbxM(ms);if(!b)return '';
+function panelAdm(ctx,sel,foco,pt,W,H,tit,rot,bb){
+const b=bb||bbxM(ctx);if(!b)return '';
 const cla=(b[0]+b[2])/2,clo=(b[1]+b[3])/2,k=Math.cos(cla*Math.PI/180);
-const r=Math.max((b[2]-b[0])/2,(b[3]-b[1])/2*k)*1.12;
-const A0=cla-r,A1=cla+r,O0=clo-r/k,O1=clo+r/k;
-const X=lo=>((lo-O0)/(O1-O0)*W).toFixed(1),Y=la=>((A1-la)/(A1-A0)*W).toFixed(1);
-const url=WMSH+'?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=PNOA2024&STYLES=&CRS=EPSG:4258&BBOX='+[A0.toFixed(6),O0.toFixed(6),A1.toFixed(6),O1.toFixed(6)].join(',')+'&WIDTH='+W+'&HEIGHT='+W+'&FORMAT=image/jpeg';
-const paso=sel.length>40?4:sel.length>8?3:2;
-let d='';
-sel.forEach(m=>(m.g||[]).forEach(p=>p.forEach(q=>{if(q.length<6)return;let t='';
-for(let i=0;i<q.length;i+=paso)t+=(i?'L':'M')+X(q[i][0])+' '+Y(q[i][1]);d+=t+'Z '})));
-const pto=pt?`<circle cx="${X(pt[1])}" cy="${Y(pt[0])}" r="6" fill="#E24B4A" stroke="#fff" stroke-width="2.2"/>`:'';
-return `<figure style="margin:0;width:${W}px"><div style="position:relative;width:${W}px;height:${W}px;border:1px solid #9aa89f;border-radius:4px;overflow:hidden;background:#dfe6e0">
-<img src="${url}" width="${W}" height="${W}" style="display:block;width:${W}px;height:${W}px">
-<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}" style="position:absolute;left:0;top:0">
-<path d="${d}" fill="${col}" fill-opacity=".34" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/>${pto}</svg>
-</div><figcaption style="font-size:8.5pt;font-weight:700;color:#1A4731;margin-top:3px;text-align:center">${esc(tit)}</figcaption></figure>`}
+const dla=(b[2]-b[0])/2*1.06,dlo=(b[3]-b[1])/2*1.06;
+const s=Math.min(W/(dlo*2*k),H/(dla*2));
+const A1=cla+H/(2*s),A0=cla-H/(2*s),O0=clo-W/(2*s*k),O1=clo+W/(2*s*k);
+const X=lo=>((lo-O0)*k*s).toFixed(1),Y=la=>((A1-la)*s).toFixed(1);
+const amp=O1-O0;const paso=n=>amp<0.9?1:(n>400?3:n>100?2:1);
+const dib=(ms,pa)=>{let d='';ms.forEach(m=>(m.g||[]).forEach(p=>p.forEach(q=>{if(q.length<6)return;let t='';
+for(let i=0;i<q.length;i+=pa)t+=(i?'L':'M')+X(q[i][0])+' '+Y(q[i][1]);d+=t+'Z '})));return d};
+const dc=dib(ctx,paso(ctx.length)),ds=sel&&sel.length?dib(sel,paso(sel.length)):'',df=foco&&foco.length?dib(foco,2):'';
+const kmpx=1000*s/111320*111320/111320*s?0:0;
+const esc=(()=>{const m=[100000,50000,20000,10000,5000,2000,1000];for(const v of m){const px=v*s/111320;if(px<W*.42&&px>W*.15)return[v,px]}return[10000,10000*s/111320]})();
+const pto=pt?`<circle cx="${X(pt[1])}" cy="${Y(pt[0])}" r="4.6" fill="#D32F2F" stroke="#fff" stroke-width="1.5"/>`:'';
+return `<figure style="margin:0;flex:1 1 0">
+<div style="font-size:8pt;color:#44584a;margin:0 0 2px">${tit}</div>
+<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:auto;border:.8px solid #9aa89f">
+<rect x="0" y="0" width="${W}" height="${H}" fill="#e8eff5"/>
+<path d="${dc}" fill="#f8f8f6" fill-rule="evenodd" stroke="#c6cfc6" stroke-width=".35" stroke-linejoin="round"/>
+${ds?`<path d="${ds}" fill="#DCEBCF" fill-rule="evenodd" stroke="#7FA86A" stroke-width=".7" stroke-linejoin="round"/>`:''}
+${df?`<path d="${df}" fill="#2E7D4F" fill-rule="evenodd" stroke="#14532b" stroke-width=".9" stroke-linejoin="round"/>`:''}
+${pto}
+<g font-family="Arial" font-size="7.5" fill="#44584a">
+<text x="${W-13}" y="13" text-anchor="middle" font-weight="700" font-size="8">N</text>
+<path d="M${W-13} 16 L${W-16} 25 L${W-13} 22.5 L${W-10} 25 Z" fill="#44584a"/>
+<rect x="7" y="${H-13}" width="${esc[1].toFixed(1)}" height="3" fill="#44584a"/>
+<text x="7" y="${H-16}">${esc[0]>=1000?esc[0]/1000+' km':esc[0]+' m'}</text>
+</g>${rot?`<g><rect x="${(W-rot.length*4.6-10).toFixed(0)}" y="${H-16}" width="${(rot.length*4.6+6).toFixed(0)}" height="12" fill="#fff" fill-opacity=".82"/><text x="${W-7}" y="${H-7}" font-family="Arial" font-size="8" font-style="italic" fill="#1A4731" text-anchor="end">${rot}</text></g>`:''}
+</svg></figure>`}
 function mapaAdm(f){
 const pv=String(f.m).slice(0,2),cm=com(f);
 const mp=MUN.filter(m=>String(m.i||'').slice(0,2)==pv);
 const mc=MUN.filter(m=>MU[m.i]&&MU[m.i].c==cm);
 const mm=MUN.filter(m=>String(m.i)==String(f.m));
 if(!mp.length||!mm.length)return '';
-return `<div style="display:flex;gap:9px;justify-content:space-between;margin:4px 0 2px">
-${panelAdm(MUN,mp,null,206,'Provincia de '+(PR[pv]||''),'#FAC775')}
-${panelAdm(mp,mc.length?mc:mm,null,206,'Comarca: '+cm,'#9FE1CB')}
-${panelAdm(mc.length?mc:mp,mm,f.ll,206,'Término de '+mun(f),'#F5C4B3')}
+const ctx3=mc.length>1?mc:mp;
+return `<div style="display:flex;gap:8px;margin:3px 0 2px">
+${panelAdm(MUN,mp,mm,f.ll,206,168,'a) Comunitat Valenciana',esc(PR[pv]||''))}
+${panelAdm(mp,mc.length?mc:mm,mm,f.ll,206,168,'b) Provincia de '+esc(PR[pv]||''),esc(cm))}
+${(()=>{const q=bbxM(mm);if(!q)return '';const ca=(q[0]+q[2])/2,co=(q[1]+q[3])/2,r=Math.max((q[2]-q[0])/2,(q[3]-q[1])/2)*2.6;return panelAdm(mp,mc.length?mc:mm,mm,f.ll,206,168,'c) Entorno del t\u00e9rmino municipal',esc(mun(f)),[ca-r,co-r*1.35,ca+r,co+r*1.35])})()}
 </div>`}
 function cuerpoG(f,OK,ciego,hoy){
 const s=est(f,FD),u=ultAn(f,FD),cad=cadu(f,FD),a=amb(f),co=S.co[f.r];
@@ -402,7 +415,7 @@ return `<div class="cab"><h1>${esc(f.r)} &nbsp;·&nbsp; ${esc(TI[f.tt]||'')}</h1
 <h3 style="margin-top:4px">Localización administrativa</h3>
 <p class="leg" style="margin:0 0 5px"><b>${esc(PR[String(f.m).slice(0,2)]||'')}</b> &rsaquo; <b>${esc(com(f))}</b> &rsaquo; <b>${esc(mun(f))}</b></p>
 ${mapaAdm(f)}
-<p class="leg" style="margin:3px 0 11px">Ortofoto PNOA. En cada imagen se resalta el ámbito siguiente; el punto rojo es la explotación.</p>
+<p class="leg" style="margin:1px 0 11px"><b>Figura 1.</b> Situación de la explotación en la Comunitat Valenciana, la provincia y la comarca. En verde oscuro, el término municipal; el punto rojo es la explotación. Fuente: límites municipales del Institut Cartogràfic Valencià; elaboración propia.</p>
 <table class="c"><tr>
 <td><div class="n">${nf(f.n||0)}</div><div class="t">Censo</div></td>
 <td><div class="n">${nf(f.c||0)}</div><div class="t">Capacidad</div></td>
@@ -829,7 +842,7 @@ map.fitBounds(L.latLngBounds(F.map(f=>f.ll)));leyenda();pinta();pintaIns();ir(in
 window.reintenta=()=>sincroniza(S);el('#sync').onclick=()=>{if(pend)sincroniza(S)};
 if(PRUEBA)window.T={prot,F,amb,coto,get S(){return S},enZona,cuenta,HOY,aso,IX};
 }
-const VER='37',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
+const VER='38',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
 const PRUEBA=location.hostname=='127.0.0.1';
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 inicio();
