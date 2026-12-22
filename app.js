@@ -149,12 +149,12 @@ leys()}}
 const gl=L.layerGroup().addTo(map),rl=L.layerGroup().addTo(map);let FD=HOY,FI={t:'',s:'*',a:'*',e:'',c:'',j:'',q:'',m:'',p:''},SEL=null,modo=null,poli=[];
 const pasa=f=>(!FI.t||f.tt==FI.t)&&(FI.s=='*'||est(f,FD)==FI.s)&&(FI.a=='*'||aso(f)==FI.a)&&(!FI.e||(FI.e=='-'?!f.e:f.e==FI.e))&&(!FI.c||com(f)==FI.c)&&(FI.j===''||jab(f)==FI.j)&&(!FI.p||prot(f)==(FI.p=='1'))&&(!FI.m||(amb(f)&&CD[FI.m][1](amb(f))))&&(!FI.q||(f.r+' '+mun(f)+' '+f.e).toLowerCase().includes(FI.q.toLowerCase()));
 function leyenda(){const P=(o,b)=>Object.values(o).map(v=>`<span style="white-space:nowrap"><span class="dot" style="background:${v[1]}"></span>${v[0]}</span> `).join('');$('#leg').innerHTML=`<select id="col" aria-label="Colorear el mapa por" style="padding:4px;margin-bottom:5px">${op({s:'Color por estatus sanitario',a:'Color por asociación a PROGAPORC'},COL)}</select><br>`+P(COL=='s'?ST:AS)+(COL=='s'?'<br><span class="dot" style="background:#fff;border:3px solid #1F5FA8"></span>Borde azul: asociada':'')+`<br><span class="dot" style="background:#fff;border:3px solid ${PC}"></span>A proteger, con radios de 2 y 5 km`+(COL=='s'?`<br><span class="dot" style="background:${claro('#2E9E4F')}"></span>Tono claro: sin analítica desde hace más de ${CAD} meses`:'')+'<br>El tamaño del punto es proporcional al censo.'+'<br>▲ madres ★ multiplicación ◆ recría ■ transición ● cebo ⬢ cerrado o mixto'
-+(typeof INS!=='undefined'&&INS.length?`<hr style="border:0;border-top:1px solid #cfd8d2;margin:6px 0">
-<label><input type="checkbox" id="cins" ${VI?'checked':''}> <b>Instalaciones de pienso</b> (${INS.length})</label>
-${VI?`<br><label style="margin-left:14px"><input type="checkbox" id="cinspm" ${VPM?'checked':''}> solo pienso medicamentoso</label>
-<br><span style="margin-left:14px"><span class="dot" style="background:#106A1B"></span>C. Valenciana <span class="dot" style="background:#8E44AD"></span>Tarragona <span class="dot" style="background:#D35400"></span>Teruel<br><span style="margin-left:14px"></span><span class="dot" style="background:#2980B9"></span>Cuenca <span class="dot" style="background:#16A085"></span>Albacete <span class="dot" style="background:#C0392B"></span>Murcia</span>
-<br><span style="margin-left:14px" class="m">■ cuadrado; el borde grueso marca el pienso medicamentoso. Pincha una para ver las granjas que tiene cerca.</span>
-<br><label style="margin-left:14px">Radio de consulta <select id="cinsr">${[2,5,10,20].map(k=>`<option value="${k}" ${k==RIN?'selected':''}>${k} km</option>`).join('')}</select></label>`:''}`:'');
++(typeof INS!=='undefined'&&INS.length?`<div class="ins">
+<label class="t"><input type="checkbox" id="cins" ${VI?'checked':''}><b>Instalaciones de pienso</b><span class="m">${INS.length}</span></label>
+${VI?`<label class="s"><input type="checkbox" id="cinspm" ${VPM?'checked':''}>Solo pienso medicamentoso</label>
+<label class="s">Al pinchar, granjas a <select id="cinsr">${[2,5,10,20].map(k=>`<option value="${k}" ${k==RIN?'selected':''}>${k} km</option>`).join('')}</select></label>
+<div class="pv">${[['#106A1B','C. Valenciana'],['#8E44AD','Tarragona'],['#D35400','Teruel'],['#2980B9','Cuenca'],['#16A085','Albacete'],['#C0392B','Murcia']].map(c=>`<span><i class="sq" style="background:${c[0]}"></i>${c[1]}</span>`).join('')}</div>
+<div class="m s">Borde grueso: pienso medicamentoso.</div>`:''}</div>`:'');
 $('#col').onchange=e=>{COL=e.target.value;leyenda();pinta()};
 const ci=$('#cins');if(ci)ci.onchange=e=>insOn(e.target.checked);
 const cp=$('#cinspm');if(cp)cp.onchange=e=>insPM(e.target.checked);
@@ -435,7 +435,7 @@ map.fitBounds(L.latLngBounds(F.map(f=>f.ll)));leyenda();pinta();pintaIns();ir(in
 window.reintenta=()=>sincroniza(S);el('#sync').onclick=()=>{if(pend)sincroniza(S)};
 if(PRUEBA)window.T={prot,F,amb,coto,get S(){return S},enZona,cuenta,HOY,aso,IX};
 }
-const VER='11',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
+const VER='12',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
 const PRUEBA=location.hostname=='127.0.0.1';
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 inicio();
