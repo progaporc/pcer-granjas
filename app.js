@@ -24,11 +24,11 @@ el('#fc').onsubmit=e=>{e.preventDefault();const u=el('#cu').value.trim().replace
 function pideAcceso(){pantalla('<form id="fa"><label class="f">Correo<input id="ac1" type="email" autocomplete="username" required></label><label class="f">Contraseña<input id="ac2" type="password" autocomplete="current-password" required></label><button class="b">Entrar</button></form>'+(CFG.url?'':'<button class="b s x" id="otra">Cambiar la conexión</button>'));if(el('#otra'))el('#otra').onclick=()=>pideConfig();
 el('#fa').onsubmit=async e=>{e.preventDefault();el('#er').textContent='Entrando…';const{error}=await SB.auth.signInWithPassword({email:el('#ac1').value.trim(),password:el('#ac2').value});if(error)return el('#er').textContent=/invalid/i.test(error.message)?'Correo o contraseña incorrectos.':'No se ha podido entrar: '+error.message;carga()}}
 async function carga(){pantalla('<p>Cargando granjas…</p>');try{const seguro=async(t,k)=>{try{return await todo(t,k)}catch(e){console.warn(t,e.message);return null}};
-const[G,M,E,A,Z,J,P,DOCS]=await Promise.all([todo('granjas','rega'),todo('municipios','codigo'),todo('estatus','id'),todo('analiticas','id'),todo('zonas','id'),todo('ajustes','rega'),todo('empresas','nombre'),seguro('documentos','id')]);
+const[G,M,E,A,Z,J,P,DOCS,INSD]=await Promise.all([todo('granjas','rega'),todo('municipios','codigo'),todo('estatus','id'),todo('analiticas','id'),todo('zonas','id'),todo('ajustes','rega'),todo('empresas','nombre'),seguro('documentos','id'),seguro('instalaciones','id')]);
 if(!G.length){pantalla('<p>Tu usuario ha entrado, pero no tiene permiso para ver las granjas o la base está vacía. Repasa el paso del archivo SQL.</p><button class="b" id="sl">Cerrar sesión</button>');el('#sl').onclick=salir;return}
 const S={v:1,doc:DOCS&&DOCS.map(d=>({id:d.id,r:d.rega,n:d.nombre,t:d.tipo,f:d.fecha,no:d.nota,a:d.archivo})),ev:E.sort((a,b)=>a.creado<b.creado?-1:1).map(e=>({id:e.id,r:e.rega,f:e.fecha,s:e.estatus,m:e.motivo})),an:A.map(a=>({id:a.id,r:a.rega,f:a.fecha,t:a.tecnica,mu:a.muestra,b:a.boletin,n:a.determinaciones,pos:a.positivas,cep:a.cepa,...(a.pdf?{pdf:a.pdf}:{})})),z:Z.map(z=>z.datos),ed:{},co:{},as:{}};
 J.forEach(j=>{if(Object.keys(j.cambios||{}).length)S.ed[j.rega]=j.cambios;if(j.coto)S.co[j.rega]=j.coto});P.forEach(p=>S.as[p.nombre]=p.asociacion);LAST=copia(filas(S));
-const D={S,F:G.map(g=>({r:g.rega,t:g.tipo,z:g.clasificacion,n:g.censo,c:g.capacidad,x:g.x,y:g.y,a:g.otras_ubicaciones||[],e:g.empresa,s:g.estatus_censo,m:g.municipio,nueva:g.anadida?1:0,ap:g.aprox?1:0})),M:Object.fromEntries(M.map(m=>[m.codigo,{n:m.nombre,c:m.comarca,j:m.jabali?1:0}]))};
+const D={S,F:G.map(g=>({r:g.rega,t:g.tipo,z:g.clasificacion,n:g.censo,c:g.capacidad,x:g.x,y:g.y,a:g.otras_ubicaciones||[],e:g.empresa,s:g.estatus_censo,m:g.municipio,nueva:g.anadida?1:0,ap:g.aprox?1:0})),M:Object.fromEntries(M.map(m=>[m.codigo,{n:m.nombre,c:m.comarca,j:m.jabali?1:0}])),INS:INSD||[]};
 el('#ent').style.display='none';estado('Guardado');arranca(D)}catch(e){console.error(e);pantalla('<p>No se han podido leer los datos.</p><button class="b" id="rt">Reintentar</button><button class="b s" id="sl">Cerrar sesión</button>');el('#er').textContent=e.message||'Comprueba la conexión a internet.';el('#rt').onclick=carga;el('#sl').onclick=salir}}
 async function inicio(){const u=CFG.url||lee('pcer_u'),k=CFG.key||lee('pcer_k');if(!u||!k)return pideConfig();SB=supabase.createClient(u,k);const{data}=await SB.auth.getSession();data.session?carga():pideAcceso()}
 function arranca(DATA){
@@ -148,10 +148,38 @@ leys()}}
 
 const gl=L.layerGroup().addTo(map),rl=L.layerGroup().addTo(map);let FD=HOY,FI={t:'',s:'*',a:'*',e:'',c:'',j:'',q:'',m:'',p:''},SEL=null,modo=null,poli=[];
 const pasa=f=>(!FI.t||f.tt==FI.t)&&(FI.s=='*'||est(f,FD)==FI.s)&&(FI.a=='*'||aso(f)==FI.a)&&(!FI.e||(FI.e=='-'?!f.e:f.e==FI.e))&&(!FI.c||com(f)==FI.c)&&(FI.j===''||jab(f)==FI.j)&&(!FI.p||prot(f)==(FI.p=='1'))&&(!FI.m||(amb(f)&&CD[FI.m][1](amb(f))))&&(!FI.q||(f.r+' '+mun(f)+' '+f.e).toLowerCase().includes(FI.q.toLowerCase()));
-function leyenda(){const P=(o,b)=>Object.values(o).map(v=>`<span style="white-space:nowrap"><span class="dot" style="background:${v[1]}"></span>${v[0]}</span> `).join('');$('#leg').innerHTML=`<select id="col" aria-label="Colorear el mapa por" style="padding:4px;margin-bottom:5px">${op({s:'Color por estatus sanitario',a:'Color por asociación a PROGAPORC'},COL)}</select><br>`+P(COL=='s'?ST:AS)+(COL=='s'?'<br><span class="dot" style="background:#fff;border:3px solid #1F5FA8"></span>Borde azul: asociada':'')+`<br><span class="dot" style="background:#fff;border:3px solid ${PC}"></span>A proteger, con radios de 2 y 5 km`+(COL=='s'?`<br><span class="dot" style="background:${claro('#2E9E4F')}"></span>Tono claro: sin analítica desde hace más de ${CAD} meses`:'')+'<br>El tamaño del punto es proporcional al censo.'+'<br>▲ madres ★ multiplicación ◆ recría ■ transición ● cebo ⬢ cerrado o mixto';$('#col').onchange=e=>{COL=e.target.value;leyenda();pinta()}}
+function leyenda(){const P=(o,b)=>Object.values(o).map(v=>`<span style="white-space:nowrap"><span class="dot" style="background:${v[1]}"></span>${v[0]}</span> `).join('');$('#leg').innerHTML=`<select id="col" aria-label="Colorear el mapa por" style="padding:4px;margin-bottom:5px">${op({s:'Color por estatus sanitario',a:'Color por asociación a PROGAPORC'},COL)}</select><br>`+P(COL=='s'?ST:AS)+(COL=='s'?'<br><span class="dot" style="background:#fff;border:3px solid #1F5FA8"></span>Borde azul: asociada':'')+`<br><span class="dot" style="background:#fff;border:3px solid ${PC}"></span>A proteger, con radios de 2 y 5 km`+(COL=='s'?`<br><span class="dot" style="background:${claro('#2E9E4F')}"></span>Tono claro: sin analítica desde hace más de ${CAD} meses`:'')+'<br>El tamaño del punto es proporcional al censo.'+'<br>▲ madres ★ multiplicación ◆ recría ■ transición ● cebo ⬢ cerrado o mixto'
++(typeof INS!=='undefined'&&INS.length?`<hr style="border:0;border-top:1px solid #cfd8d2;margin:6px 0">
+<label><input type="checkbox" id="cins" ${VI?'checked':''}> <b>Instalaciones de pienso</b> (${INS.length})</label>
+${VI?`<br><label style="margin-left:14px"><input type="checkbox" id="cinspm" ${VPM?'checked':''}> solo pienso medicamentoso</label>
+<br><span style="margin-left:14px"><span class="dot" style="background:#106A1B"></span>C. Valenciana <span class="dot" style="background:#8E44AD"></span>Tarragona <span class="dot" style="background:#D35400"></span>Teruel<br><span style="margin-left:14px"></span><span class="dot" style="background:#2980B9"></span>Cuenca <span class="dot" style="background:#16A085"></span>Albacete <span class="dot" style="background:#C0392B"></span>Murcia</span>
+<br><span style="margin-left:14px" class="m">■ cuadrado; el borde grueso marca el pienso medicamentoso. Pincha una para ver las granjas que tiene cerca.</span>
+<br><label style="margin-left:14px">Radio de consulta <select id="cinsr">${[2,5,10,20].map(k=>`<option value="${k}" ${k==RIN?'selected':''}>${k} km</option>`).join('')}</select></label>`:''}`:'');
+$('#col').onchange=e=>{COL=e.target.value;leyenda();pinta()};
+const ci=$('#cins');if(ci)ci.onchange=e=>insOn(e.target.checked);
+const cp=$('#cinspm');if(cp)cp.onchange=e=>insPM(e.target.checked);
+const cr=$('#cinsr');if(cr)cr.onchange=e=>{RIN=+e.target.value;ponC('pcer_insr',String(RIN))}}
 L.DomEvent.disableClickPropagation($('#leg'));
 function pinta(){gl.clearLayers();protege();const z=map.getZoom(),r=z<9?4:z<11?6:8,tam=f=>Math.min(2.2,Math.max(.62,Math.sqrt((f.n||300)/1600)));F.filter(pasa).sort((a,b)=>(a.tt!='C')-(b.tt!='C')).forEach(f=>{const s=est(f,FD);new Sh(f.ll,{renderer:rn,t:f.tt,radius:(f.tt=='C'?r*.85:r*1.2)*tam(f),color:f===SEL?'#000':COL=='s'&&aso(f)=='S'?AS.S[1]:'#26332b',weight:f===SEL?3.5:COL=='s'&&aso(f)=='S'?2.2:.8,fillColor:COL=='s'?(cadu(f,FD)?claro(ST[s][1]):ST[s][1]):AS[aso(f)][1],fillOpacity:.95}).bindTooltip(`${esc(f.r)} · ${TI[f.tt]}<br>${esc(mun(f))} · ${ST[s][0]}${cadu(f,FD)?' (sin confirmar)':''}<br>${esc(f.e||'Sin empresa')} · ${AS[aso(f)][0]}`).on('click',e=>{if(!modo){L.DomEvent.stop(e);ficha(f)}}).addTo(gl)})}
-map.on('zoomend',pinta);L.control.scale({imperial:false,position:'bottomleft',maxWidth:140}).addTo(map);
+map.on('zoomend',pinta);
+// ---- Capa de instalaciones de alimentacion animal (SILUM) ----
+const INS=(DATA.INS||[]).filter(i=>i.x!=null&&i.y!=null).map(i=>{const la=+i.y,lo=+i.x,u=utm(la,lo);
+return{id:i.id,t:i.tipo||'',n:i.nombre||'',no:i.nota||'',c:i.color||'#106A1B',ll:[la,lo],x:u.x,y:u.y,pm:/medicament/i.test(i.tipo||'')}});
+const il=L.layerGroup().addTo(map);
+let VI=leeC('pcer_ins')=='1',VPM=leeC('pcer_inspm')=='1',RIN=+(leeC('pcer_insr')||5);
+function pintaIns(){il.clearLayers();if(!VI||!INS.length)return;const z=map.getZoom(),r=z<9?3.2:z<11?4.4:5.8;
+INS.forEach(i=>{if(VPM&&!i.pm)return;
+new Sh(i.ll,{renderer:rn,t:'T',radius:r*(i.pm?1.3:1),color:'#1b2a20',weight:i.pm?1.9:.8,fillColor:i.c,fillOpacity:.95})
+.bindTooltip(`<b>${esc(i.n)}</b><br>${esc(i.t)}<br>${esc(i.no)}`)
+.on('click',e=>{if(!modo){L.DomEvent.stop(e);fichaIns(i)}}).addTo(il)})}
+function fichaIns(i){const R=RIN*1000,cer=F.map(f=>({f,d:dis(i,f)})).filter(o=>o.d<=R).sort((a,b)=>a.d-b.d);
+const li=cer.slice(0,40).map(o=>`<li>${esc(o.f.r)} · ${esc(mun(o.f))} · ${esc(TI[o.f.tt]||'')} · <b>${(o.d/1000).toFixed(1)} km</b></li>`).join('');
+okv(1,i.n,`<p>${esc(i.t)}<br>${esc(i.no)}</p><p><b>Granjas del censo a menos de ${RIN} km: ${cer.length}</b></p>`+(cer.length?`<ul style="text-align:left;max-height:40vh;overflow:auto">${li}</ul>`+(cer.length>40?`<p class="m">Se muestran las 40 mas proximas.</p>`:''):'<p>Ninguna.</p>'));
+aro([{ll:i.ll}],[R],0)}
+function insOn(v){VI=v;ponC('pcer_ins',v?'1':'0');pintaIns();leyenda()}
+function insPM(v){VPM=v;ponC('pcer_inspm',v?'1':'0');pintaIns();leyenda()}
+map.on('zoomend',pintaIns);
+L.control.scale({imperial:false,position:'bottomleft',maxWidth:140}).addTo(map);
 const area=P=>{if(P.length<3)return 0;const Q=P.map(p=>utm(p.lat,p.lng));let a=0;for(let i=0;i<Q.length;i++){const j=(i+1)%Q.length;a+=Q[i].x*Q[j].y-Q[j].x*Q[i].y}return Math.abs(a/2)};
 const aro=(ps,Rs,fit)=>{rl.clearLayers();const b=L.latLngBounds([]);ps.forEach(p=>Rs.forEach((R,i)=>{const c=L.circle(p.ll,{radius:R,renderer:rn,fill:false,color:i?'#2E7D4F':'#1A4D2E',weight:2,dashArray:i?'6 5':null,interactive:false}).addTo(rl);b.extend(L.latLng(p.ll).toBounds(R*2))}));if(fit&&b.isValid())map.fitBounds(b)};
 map.on('click',e=>{if(modo&&modo.k=='medir'){modo.p.push(e.latlng);rl.clearLayers();if(modo.p.length>1){L.polyline(modo.p,{color:'#1A4D2E',weight:3,renderer:rn,interactive:false}).addTo(rl)}modo.p.forEach(q=>L.circleMarker(q,{radius:4,color:'#1A4D2E',fillColor:'#fff',fillOpacity:1,weight:2,renderer:rn,interactive:false}).addTo(rl));
@@ -159,7 +187,7 @@ let t=0;for(let i=1;i<modo.p.length;i++)t+=map.distance(modo.p[i-1],modo.p[i]);
 const ar=modo.p.length>2?L.GeometryUtil?0:area(modo.p):0;
 aviso(`<b>Medición</b><br>${modo.p.length} puntos · ${t<1000?Math.round(t)+' m':km(t)}${ar?`<br>Superficie: ${ar>1e4?(ar/1e4).toFixed(2).replace('.',',')+' ha':Math.round(ar)+' m²'}`:''}<br><button class="b s x" data-a="medir">Empezar otra</button> <button class="b s x" data-a="can">Terminar</button>`);return}
 if(modo&&modo.k=='mover'){const f=modo.f,u=utm(e.latlng.lat,e.latlng.lng);S.ed[f.r]={...S.ed[f.r],x:u.x,y:u.y};fin();ficha(f)}else if(modo&&modo.k=='poli'){poli.push([e.latlng.lat,e.latlng.lng]);rl.clearLayers();L.polygon(poli,{color:'#1A4D2E',renderer:rn}).addTo(rl)}});
-function fin(){modo=null;$('#tip').style.display='none';const g=save();aplica();pinta();return g}
+function fin(){modo=null;$('#tip').style.display='none';const g=save();aplica();pinta();pintaIns();return g}
 function aviso(h){$('#tip').innerHTML=h;$('#tip').style.display='block'}
 // ---------- pestañas
 let TAB='granjas';const T={};
@@ -402,7 +430,7 @@ exp:()=>baja(new Blob([JSON.stringify(S)],{type:'application/json'}),`Copia_PCER
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)return AC[b.dataset.a](b.dataset.i);const r=e.target.closest('.it[data-r]');if(r){const f=IX[r.dataset.r];map.setView(f.ll,13);ficha(f)}const t=e.target.closest('nav button');if(t)ir(t.dataset.t)});
 let dg=0;const hp=e=>[...(e.dataTransfer?.types||[])].includes('Files');addEventListener('dragenter',e=>{if(hp(e)){dg++;document.body.classList.add('dr')}});addEventListener('dragleave',e=>{if(hp(e)&&--dg<=0){dg=0;document.body.classList.remove('dr')}});addEventListener('dragover',e=>{if(hp(e)){e.preventDefault();e.dataTransfer.dropEffect='copy'}});addEventListener('drop',e=>{dg=0;document.body.classList.remove('dr');if(!hp(e)&&!e.dataTransfer?.files.length)return;e.preventDefault();const fs=[...e.dataTransfer.files];if(TAB!='analiticas')ir('analiticas');mete(fs)});
 $('#fd').value=FD;$('#fd').max=HOY;$('#fd').onchange=e=>{FD=e.target.value||HOY;pinta();if(TAB=='ficha')ficha(SEL);if(TAB=='granjas')li()};
-map.fitBounds(L.latLngBounds(F.map(f=>f.ll)));leyenda();pinta();ir(innerWidth<801?'mapa':'granjas');
+map.fitBounds(L.latLngBounds(F.map(f=>f.ll)));leyenda();pinta();pintaIns();ir(innerWidth<801?'mapa':'granjas');
 
 window.reintenta=()=>sincroniza(S);el('#sync').onclick=()=>{if(pend)sincroniza(S)};
 if(PRUEBA)window.T={prot,F,amb,coto,get S(){return S},enZona,cuenta,HOY,aso,IX};
