@@ -92,7 +92,7 @@ const aplicaOp=(n,l)=>{const v=OPL[n]??(l.setOpacity?.85:1);opl(n,l,v)};
 const mezcla=v=>{PA.style.mixBlendMode=v?'multiply':'normal';ponC('pcer_mz',v?'1':'0')};
 const Sh=L.CircleMarker.extend({_updatePath(){if(!this._renderer._drawing||this._empty())return;const c=this._renderer._ctx,p=this._point;c.beginPath();forma(c,this.options.t,p.x,p.y,this._radius);this._renderer._fillStroke(c,this)}});
 function forma(c,t,x,y,r){const P=(n,a,q)=>{for(let i=0;i<n;i++){const R=q&&i%2?r*q:r*1.25,b=a+i*2*Math.PI/n;c[i?'lineTo':'moveTo'](x+R*Math.cos(b),y+R*Math.sin(b))}c.closePath()};
-if(t=='M')P(3,-Math.PI/2);else if(t=='U')P(10,-Math.PI/2,.55);else if(t=='R')P(4,-Math.PI/2);else if(t=='T')P(4,-Math.PI/4);else if(t=='X')P(6,0);else if(t=='S')P(8,-Math.PI/2,.4);else c.arc(x,y,r*.85,0,7)}
+if(t=='F'){c.moveTo(x-r,y+r);c.lineTo(x-r,y-r);c.lineTo(x-r*.55,y-r);c.lineTo(x-r*.55,y);c.lineTo(x,y-r*.45);c.lineTo(x,y);c.lineTo(x+r*.5,y-r*.45);c.lineTo(x+r*.5,y);c.lineTo(x+r,y-r*.45);c.lineTo(x+r,y+r);c.closePath()}else if(t=='M')P(3,-Math.PI/2);else if(t=='U')P(10,-Math.PI/2,.55);else if(t=='R')P(4,-Math.PI/2);else if(t=='T')P(4,-Math.PI/4);else if(t=='X')P(6,0);else if(t=='S')P(8,-Math.PI/2,.4);else c.arc(x,y,r*.85,0,7)}
 const munl=L.geoJSON({type:'FeatureCollection',features:MUN.map(m=>({type:'Feature',properties:{n:m.n,i:m.i},geometry:{type:'MultiPolygon',coordinates:m.g}}))},{interactive:false,pane:'fondobase',renderer:L.canvas({pane:'fondobase',padding:.3}),style:{color:'#b3c4b8',weight:.7,fillColor:'#eef4f0',fillOpacity:.9}}).addTo(map);
 const wms=(u,l,a,o={})=>L.tileLayer.wms(u,{layers:l,format:'image/png',transparent:true,version:'1.3.0',attribution:a,maxZoom:20,pane:'areas',...o});
 const ICV='https://terramapas.icv.gva.es/0504_CazaPesca';
@@ -149,12 +149,12 @@ leys()}}
 const gl=L.layerGroup().addTo(map),rl=L.layerGroup().addTo(map);let FD=HOY,FI={t:'',s:'*',a:'*',e:'',c:'',j:'',q:'',m:'',p:''},SEL=null,modo=null,poli=[];
 const pasa=f=>(!FI.t||f.tt==FI.t)&&(FI.s=='*'||est(f,FD)==FI.s)&&(FI.a=='*'||aso(f)==FI.a)&&(!FI.e||(FI.e=='-'?!f.e:f.e==FI.e))&&(!FI.c||com(f)==FI.c)&&(FI.j===''||jab(f)==FI.j)&&(!FI.p||prot(f)==(FI.p=='1'))&&(!FI.m||(amb(f)&&CD[FI.m][1](amb(f))))&&(!FI.q||(f.r+' '+mun(f)+' '+f.e).toLowerCase().includes(FI.q.toLowerCase()));
 function leyenda(){const P=(o,b)=>Object.values(o).map(v=>`<span style="white-space:nowrap"><span class="dot" style="background:${v[1]}"></span>${v[0]}</span> `).join('');$('#leg').innerHTML=`<select id="col" aria-label="Colorear el mapa por" style="padding:4px;margin-bottom:5px">${op({s:'Color por estatus sanitario',a:'Color por asociación a PROGAPORC'},COL)}</select><br>`+P(COL=='s'?ST:AS)+(COL=='s'?'<br><span class="dot" style="background:#fff;border:3px solid #1F5FA8"></span>Borde azul: asociada':'')+`<br><span class="dot" style="background:#fff;border:3px solid ${PC}"></span>A proteger, con radios de 2 y 5 km`+(COL=='s'?`<br><span class="dot" style="background:${claro('#2E9E4F')}"></span>Tono claro: sin analítica desde hace más de ${CAD} meses`:'')+'<br>El tamaño del punto es proporcional al censo.'+'<br>▲ madres ★ multiplicación ◆ recría ■ transición ● cebo ⬢ cerrado o mixto'
-+(typeof INS!=='undefined'&&INS.length?`<div class="ins">
-<label class="t"><input type="checkbox" id="cins" ${VI?'checked':''}><b>Instalaciones de pienso</b><span class="m">${INS.length}</span></label>
-${VI?`<label class="s"><input type="checkbox" id="cinspm" ${VPM?'checked':''}>Solo pienso medicamentoso</label>
-<label class="s">Al pinchar, granjas a <select id="cinsr">${[2,5,10,20].map(k=>`<option value="${k}" ${k==RIN?'selected':''}>${k} km</option>`).join('')}</select></label>
-<div class="pv">${[['#106A1B','C. Valenciana'],['#8E44AD','Tarragona'],['#D35400','Teruel'],['#2980B9','Cuenca'],['#16A085','Albacete'],['#C0392B','Murcia']].map(c=>`<span><i class="sq" style="background:${c[0]}"></i>${c[1]}</span>`).join('')}</div>
-<div class="m s">Borde grueso: pienso medicamentoso.</div>`:''}</div>`:'');
++(typeof INS!=='undefined'&&INS.length?`<div style="border-top:1px solid #cfd8d2;margin-top:6px;padding-top:5px">
+<label style="display:flex;align-items:center;gap:5px;margin:3px 0;cursor:pointer;line-height:1.3"><input type="checkbox" id="cins" ${VI?'checked':''} style="margin:0;flex:none"><b>Instalaciones de pienso</b> <span style="color:#5c6b61">${INS.length}</span></label>
+${VI?`<label style="display:flex;align-items:center;gap:5px;margin:3px 0;cursor:pointer;line-height:1.3;margin-left:17px;font-size:11px"><input type="checkbox" id="cinspm" ${VPM?'checked':''} style="margin:0;flex:none">Solo pienso medicamentoso</label>
+<label style="display:flex;align-items:center;gap:5px;margin:3px 0;cursor:pointer;line-height:1.3;margin-left:17px;font-size:11px">Al pinchar, granjas a <select id="cinsr" style="font-size:11px;padding:1px 2px">${[2,5,10,20].map(k=>`<option value="${k}" ${k==RIN?'selected':''}>${k} km</option>`).join('')}</select></label>
+<div style="display:flex;flex-wrap:wrap;gap:2px 9px;margin:4px 0 2px 17px;font-size:11px">${[['#106A1B','C. Valenciana'],['#8E44AD','Tarragona'],['#D35400','Teruel'],['#2980B9','Cuenca'],['#16A085','Albacete'],['#C0392B','Murcia']].map(c=>`<span style="display:flex;align-items:center;gap:4px;white-space:nowrap"><i style="display:inline-block;width:9px;height:9px;border:1px solid #1b2a20;background:${c[0]};flex:none"></i>${c[1]}</span>`).join('')}</div>
+<div style="color:#5c6b61;font-size:11px;margin-left:17px">Borde grueso: pienso medicamentoso.</div>`:''}</div>`:'');
 $('#col').onchange=e=>{COL=e.target.value;leyenda();pinta()};
 const ci=$('#cins');if(ci)ci.onchange=e=>insOn(e.target.checked);
 const cp=$('#cinspm');if(cp)cp.onchange=e=>insPM(e.target.checked);
@@ -166,10 +166,10 @@ map.on('zoomend',pinta);
 const INS=(DATA.INS||[]).filter(i=>i.x!=null&&i.y!=null).map(i=>{const la=+i.y,lo=+i.x,u=utm(la,lo);
 return{id:i.id,t:i.tipo||'',n:i.nombre||'',no:i.nota||'',c:i.color||'#106A1B',ll:[la,lo],x:u.x,y:u.y,pm:/medicament/i.test(i.tipo||'')}});
 const il=L.layerGroup().addTo(map);
-let VI=leeC('pcer_ins')=='1',VPM=leeC('pcer_inspm')=='1',RIN=+(leeC('pcer_insr')||5);
-function pintaIns(){il.clearLayers();if(!VI||!INS.length)return;const z=map.getZoom(),r=z<9?3.2:z<11?4.4:5.8;
+let VI=leeC('pcer_ins')!='0',VPM=leeC('pcer_inspm')=='1',RIN=+(leeC('pcer_insr')||5);
+function pintaIns(){il.clearLayers();if(!VI||!INS.length)return;const z=map.getZoom(),fab=z>=10,r=z<9?4:z<11?5.4:7.2;
 INS.forEach(i=>{if(VPM&&!i.pm)return;
-new Sh(i.ll,{renderer:rn,t:'T',radius:r*(i.pm?1.3:1),color:'#1b2a20',weight:i.pm?1.9:.8,fillColor:i.c,fillOpacity:.95})
+new Sh(i.ll,{renderer:rn,t:fab?'F':'T',radius:r*(i.pm?1.25:1),color:'#1b2a20',weight:i.pm?1.9:.8,fillColor:i.c,fillOpacity:.95})
 .bindTooltip(`<b>${esc(i.n)}</b><br>${esc(i.t)}<br>${esc(i.no)}`)
 .on('click',e=>{if(!modo){L.DomEvent.stop(e);fichaIns(i)}}).addTo(il)})}
 function fichaIns(i){const R=RIN*1000,cer=F.map(f=>({f,d:dis(i,f)})).filter(o=>o.d<=R).sort((a,b)=>a.d-b.d);
