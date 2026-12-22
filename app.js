@@ -123,13 +123,14 @@ map.on('moveend zoomend layeradd layerremove',e=>{if(e&&e.layer&&e.layer._toolti
 nomG.addTo(map);setTimeout(pintaNom,400);
 const CM=L.control({position:'topleft'});
 CM.onAdd=()=>{const d=L.DomUtil.create('div','irm');
-d.innerHTML=`<input id="irmun" list="lmun" placeholder="Ir a municipio" autocomplete="off" style="width:140px;padding:4px 6px;border:1px solid #9bb3a3;border-radius:4px;font:12px Arial,sans-serif;background:#fff"><datalist id="lmun">${MUNC.map(m=>`<option value="${m.h}">`).join('')}</datalist>`;
+d.innerHTML=`<input id="irmun" list="lmun" placeholder="Ir a municipio" autocomplete="off" style="width:140px;padding:4px 6px;border:1px solid #9bb3a3;border-radius:4px;font:12px Arial,sans-serif;background:#fff"><datalist id="lmun">${MUNC.slice().sort((a,b)=>a.n.localeCompare(b.n,'es')).map(m=>`<option value="${m.h}">`).join('')}</datalist>`;
 L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);return d};
 CM.addTo(map);
 setTimeout(()=>{const ii=document.getElementById('irmun');if(!ii)return;
-const ir=()=>{const v=ii.value.trim().toLowerCase();if(!v)return;
-const m=MUNC.find(q=>q.n.toLowerCase()===v)||MUNC.find(q=>q.n.toLowerCase().startsWith(v));
-if(m){map.setView(m.c,12);pintaNom()}else nota('No encuentro ese municipio')};
+const nz=t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const ir=()=>{const v=nz(ii.value.trim());if(!v)return;
+const m=MUNC.find(q=>nz(q.n)===v)||MUNC.find(q=>nz(q.n).startsWith(v))||MUNC.find(q=>nz(q.n).includes(v));
+if(m){map.setView(m.c,12);pintaNom();ii.value=m.n}else nota('No encuentro ese municipio')};
 ii.onchange=ir;ii.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();ir()}}},600);
 const base={'Municipios (sin internet)':munl,'Calles y relieve (OSM)':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),'Foto aérea (PNOA, IGN)':fotoG};
 const jabl=L.geoJSON({type:'FeatureCollection',features:MUN.filter(m=>MU[m.i]&&MU[m.i].j).map(m=>({type:'Feature',geometry:{type:'MultiPolygon',coordinates:m.g}}))},{interactive:false,pane:'areas',renderer:rnA,style:{color:'#7a4a1e',weight:.8,fillColor:'#a9682c',fillOpacity:.22}});
@@ -201,7 +202,18 @@ const li=cer.slice(0,40).map(o=>`<li>${esc(o.f.r)} · ${esc(mun(o.f))} · ${esc(
 okv(1,i.n,`<p>${esc(i.t)}<br>${esc(i.no)}</p><p><b>Granjas del censo a menos de ${RIN} km: ${cer.length}</b></p>`+(cer.length?`<ul style="text-align:left;max-height:34vh;overflow:auto">${li}</ul>`+(cer.length>40?`<p class="m">Se muestran las 40 mas proximas; el informe las incluye todas.</p>`:''):'<p>Ninguna.</p>')+(cer.length?`<p style="margin-top:8px"><button id="prnIns" style="background:#106A1B;color:#fff;border:0;border-radius:5px;padding:7px 13px;font:inherit;cursor:pointer">Imprimir / Guardar PDF</button></p>`:''));
 const pb=$('#prnIns');if(pb)pb.onclick=()=>imprIns(i,cer);
 aro([{ll:i.ll}],[R],0)}
-function infVec(){const hoy=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
+function infVec(){const L=F.filter(f=>f.x!=null);
+const res=PRV.map(p=>({n:p[1],c:p[2],k:L.filter(f=>PRE(f)[0]===p[1]).length}));
+const top=L.slice().sort((a,b)=>(b.w3||0)-(a.w3||0)).slice(0,15);
+okv(1,'Presion de vecindario',
+`<p>Granjas analizadas: <b>${L.length}</b></p>
+<table style="margin:0 auto 8px;border-collapse:collapse;font-size:13px">${res.map(r=>`<tr><td style="padding:2px 8px;text-align:left"><span class="dot" style="background:${r.c}"></span>${r.n}</td><td style="padding:2px 8px;text-align:right"><b>${r.k}</b></td><td style="padding:2px 8px;text-align:right;color:#5c6b61">${L.length?Math.round(r.k*100/L.length):0}%</td></tr>`).join('')}</table>
+<p class="m" style="font-size:11px">Censo porcino de las vecinas a menos de 3 km: baja &lt;2.000 &middot; media &lt;10.000 &middot; alta &lt;30.000 &middot; muy alta &ge;30.000</p>
+<p style="margin-top:8px"><b>Las 15 de mayor presion</b></p>
+<ul style="text-align:left;max-height:32vh;overflow:auto;font-size:12px">${top.map(f=>`<li>${esc(f.r)} &middot; ${esc(mun(f))} &middot; ${esc(TI[f.tt]||'')} &middot; <b>${nf(f.w3||0)}</b> cerdos en 3 km (${f.v3||0} granjas)</li>`).join('')}</ul>
+<p style="margin-top:8px"><button id="prnVec" style="background:#106A1B;color:#fff;border:0;border-radius:5px;padding:7px 13px;font:inherit;cursor:pointer">Imprimir listado completo (${L.length} granjas)</button></p>`);
+const b=$('#prnVec');if(b)b.onclick=()=>{document.querySelector('#okv')?.remove();setTimeout(imprVec,60)}}
+function imprVec(){const hoy=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
 const L=F.filter(f=>f.x!=null).slice().sort((a,b)=>(b.w3||0)-(a.w3||0));
 const tot=L.reduce((k,f)=>k+(+f.n||0),0);
 const res=PRV.map(p=>({n:p[1],c:p[2],k:L.filter(f=>PRE(f)[0]===p[1]).length}));
@@ -512,7 +524,7 @@ map.fitBounds(L.latLngBounds(F.map(f=>f.ll)));leyenda();pinta();pintaIns();ir(in
 window.reintenta=()=>sincroniza(S);el('#sync').onclick=()=>{if(pend)sincroniza(S)};
 if(PRUEBA)window.T={prot,F,amb,coto,get S(){return S},enZona,cuenta,HOY,aso,IX};
 }
-const VER='19',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
+const VER='21',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
 const PRUEBA=location.hostname=='127.0.0.1';
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 inicio();
