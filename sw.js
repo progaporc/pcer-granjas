@@ -1,4 +1,4 @@
-const V='pcer-1';const A=['./','index.html','estilos.css','config.js','leaflet.js','docx.js','supabase.js','municipios.js','app.js','manifest.webmanifest','icono-192.png','icono-512.png'];
+const V='pcer-2';const A=['./','index.html','estilos.css','config.js','leaflet.js','docx.js','supabase.js','municipios.js','app.js','pdf.js','pdf.worker.js','manifest.webmanifest','icono-192.png','icono-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(A)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // Solo archivos de la app. Los datos de Supabase nunca se guardan aquí.
