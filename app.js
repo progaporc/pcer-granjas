@@ -342,6 +342,37 @@ ${ar}${ins}${vec}
 <text x="12" y="${W-30}" font-size="10.5" font-weight="700" fill="#fff" style="paint-order:stroke;stroke:#000;stroke-width:2.6">1 km</text>
 </svg></div>`}
 async function ortosDe(f){const R=await Promise.all(ORTOS.map(async o=>({...o,...await cargaOrto(ortoURL(f,o.l,330,600))})));const OK=R.filter(o=>o.ok);return{OK,ciego:OK.some(o=>o.ciego)}}
+function bbxM(ms){let a0=99,a1=-99,o0=999,o1=-999;
+ms.forEach(m=>(m.g||[]).forEach(p=>p.forEach(q=>{for(let i=0;i<q.length;i+=2){const c=q[i];if(c[0]<o0)o0=c[0];if(c[0]>o1)o1=c[0];if(c[1]<a0)a0=c[1];if(c[1]>a1)a1=c[1]}})));
+return a1<-90?null:[a0,o0,a1,o1]}
+function panelAdm(ms,sel,pt,W,tit,col){
+const b=bbxM(ms);if(!b)return '';
+const cla=(b[0]+b[2])/2,clo=(b[1]+b[3])/2,k=Math.cos(cla*Math.PI/180);
+const r=Math.max((b[2]-b[0])/2,(b[3]-b[1])/2*k)*1.12;
+const A0=cla-r,A1=cla+r,O0=clo-r/k,O1=clo+r/k;
+const X=lo=>((lo-O0)/(O1-O0)*W).toFixed(1),Y=la=>((A1-la)/(A1-A0)*W).toFixed(1);
+const url=WMSH+'?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=PNOA2024&STYLES=&CRS=EPSG:4258&BBOX='+[A0.toFixed(6),O0.toFixed(6),A1.toFixed(6),O1.toFixed(6)].join(',')+'&WIDTH='+W+'&HEIGHT='+W+'&FORMAT=image/jpeg';
+const paso=sel.length>40?4:sel.length>8?3:2;
+let d='';
+sel.forEach(m=>(m.g||[]).forEach(p=>p.forEach(q=>{if(q.length<6)return;let t='';
+for(let i=0;i<q.length;i+=paso)t+=(i?'L':'M')+X(q[i][0])+' '+Y(q[i][1]);d+=t+'Z '})));
+const pto=pt?`<circle cx="${X(pt[1])}" cy="${Y(pt[0])}" r="6" fill="#E24B4A" stroke="#fff" stroke-width="2.2"/>`:'';
+return `<figure style="margin:0;width:${W}px"><div style="position:relative;width:${W}px;height:${W}px;border:1px solid #9aa89f;border-radius:4px;overflow:hidden;background:#dfe6e0">
+<img src="${url}" width="${W}" height="${W}" style="display:block;width:${W}px;height:${W}px">
+<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}" style="position:absolute;left:0;top:0">
+<path d="${d}" fill="${col}" fill-opacity=".34" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/>${pto}</svg>
+</div><figcaption style="font-size:8.5pt;font-weight:700;color:#1A4731;margin-top:3px;text-align:center">${esc(tit)}</figcaption></figure>`}
+function mapaAdm(f){
+const pv=String(f.m).slice(0,2),cm=com(f);
+const mp=MUN.filter(m=>String(m.i||'').slice(0,2)==pv);
+const mc=MUN.filter(m=>MU[m.i]&&MU[m.i].c==cm);
+const mm=MUN.filter(m=>String(m.i)==String(f.m));
+if(!mp.length||!mm.length)return '';
+return `<div style="display:flex;gap:9px;justify-content:space-between;margin:4px 0 2px">
+${panelAdm(MUN,mp,null,206,'Provincia de '+(PR[pv]||''),'#FAC775')}
+${panelAdm(mp,mc.length?mc:mm,null,206,'Comarca: '+cm,'#9FE1CB')}
+${panelAdm(mc.length?mc:mp,mm,f.ll,206,'Término de '+mun(f),'#F5C4B3')}
+</div>`}
 function cuerpoG(f,OK,ciego,hoy){
 const s=est(f,FD),u=ultAn(f,FD),cad=cadu(f,FD),a=amb(f),co=S.co[f.r];
 const V=F.filter(o=>o!==f&&o.x!=null).map(o=>({o,d:dis(o,f)}));
@@ -368,6 +399,10 @@ if(a&&a.h!==null&&a.h<100)cri.push('Cauce o acequia a '+dm(a.h)+'.');
 const fi=(t,v)=>`<tr><td>${t}</td><td>${v}</td></tr>`;
 return `<div class="cab"><h1>${esc(f.r)} &nbsp;·&nbsp; ${esc(TI[f.tt]||'')}</h1><h2>${esc(mun(f))} (${esc(com(f))}) &nbsp;·&nbsp; ${esc(f.e||'Sin empresa asignada')}</h2></div>
 <div class="sub">Plan de Control de Enfermedades Respiratorias (PRRS) &nbsp;·&nbsp; PROGAPORC, C.V. &nbsp;·&nbsp; Informe de explotación a ${hoy}</div>
+<h3 style="margin-top:4px">Localización administrativa</h3>
+<p class="leg" style="margin:0 0 5px"><b>${esc(PR[String(f.m).slice(0,2)]||'')}</b> &rsaquo; <b>${esc(com(f))}</b> &rsaquo; <b>${esc(mun(f))}</b></p>
+${mapaAdm(f)}
+<p class="leg" style="margin:3px 0 11px">Ortofoto PNOA. En cada imagen se resalta el ámbito siguiente; el punto rojo es la explotación.</p>
 <table class="c"><tr>
 <td><div class="n">${nf(f.n||0)}</div><div class="t">Censo</div></td>
 <td><div class="n">${nf(f.c||0)}</div><div class="t">Capacidad</div></td>
@@ -458,7 +493,7 @@ table.c td{border-radius:4px;padding:7px 4px;text-align:center;border:1px solid 
 .pb{page-break-before:always}
 .no{display:block}@media print{.no{display:none}}
 </style></head><body>
-<div class="no" style="background:#1A4731;padding:8px;text-align:center"><button onclick="window.print()" style="font:700 11pt Arial;background:#fff;color:#1A4731;border:0;border-radius:4px;padding:7px 18px;cursor:pointer">Imprimir o guardar en PDF</button></div>
+<div class="no" style="background:#1A4731;padding:9px;text-align:center"><button onclick="window.print()" style="font:700 11pt Arial;background:#fff;color:#1A4731;border:0;border-radius:4px;padding:7px 18px;cursor:pointer">Imprimir o guardar en PDF</button><div style="color:#A9D08E;font:11px Arial;margin-top:6px">En el cuadro de impresión, abre <b style="color:#fff">M\u00e1s configuraciones</b> y desmarca <b style="color:#fff">Encabezados y pies de p\u00e1gina</b> para que no salgan la fecha ni la direcci\u00f3n. Elige Destino: <b style="color:#fff">Guardar como PDF</b>.</div></div>
 `}
 async function infGranja(f){return infGranjas(f?[f]:[])}
 async function infGranjas(LG){
@@ -794,7 +829,7 @@ map.fitBounds(L.latLngBounds(F.map(f=>f.ll)));leyenda();pinta();pintaIns();ir(in
 window.reintenta=()=>sincroniza(S);el('#sync').onclick=()=>{if(pend)sincroniza(S)};
 if(PRUEBA)window.T={prot,F,amb,coto,get S(){return S},enZona,cuenta,HOY,aso,IX};
 }
-const VER='35',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
+const VER='37',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
 const PRUEBA=location.hostname=='127.0.0.1';
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 inicio();
