@@ -341,14 +341,8 @@ ${ar}${ins}${vec}
 <rect x="12" y="${W-26}" width="${esc1.toFixed(1)}" height="7" fill="#fff" stroke="#000" stroke-width="1"/>
 <text x="12" y="${W-30}" font-size="10.5" font-weight="700" fill="#fff" style="paint-order:stroke;stroke:#000;stroke-width:2.6">1 km</text>
 </svg></div>`}
-async function infGranja(f){
-if(!f){okv(0,'Sin granja','<p>Abre primero la ficha de una granja.</p>');return}
-if(f.x==null||!f.ll){okv(0,'Sin ubicación','<p>Esta granja no tiene coordenadas, no se puede hacer el informe.</p>');return}
-nota('Pidiendo las ortofotos al IGN…');
-const R=await Promise.all(ORTOS.map(async o=>({...o,...await cargaOrto(ortoURL(f,o.l,330,600))})));
-const OK=R.filter(o=>o.ok);const ciego=OK.some(o=>o.ciego);
-const nz=$('#nota');if(nz)nz.style.display='none';
-const hoy=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
+async function ortosDe(f){const R=await Promise.all(ORTOS.map(async o=>({...o,...await cargaOrto(ortoURL(f,o.l,330,600))})));const OK=R.filter(o=>o.ok);return{OK,ciego:OK.some(o=>o.ciego)}}
+function cuerpoG(f,OK,ciego,hoy){
 const s=est(f,FD),u=ultAn(f,FD),cad=cadu(f,FD),a=amb(f),co=S.co[f.r];
 const V=F.filter(o=>o!==f&&o.x!=null).map(o=>({o,d:dis(o,f)}));
 const v3=V.filter(o=>o.d<=3000).sort((x,y)=>x.d-y.d);
@@ -358,7 +352,7 @@ const IN=(typeof INS!=='undefined'?INS:[]);
 const mat=dist(IN.filter(i=>i.mat&&!i.np)),mao=dist(IN.filter(i=>i.mat&&i.np)),fab=dist(IN.filter(i=>!i.mat)),fpm=dist(IN.filter(i=>!i.mat&&i.pm));
 const an=S.an.filter(x=>x.r==f.r).sort((x,y)=>x.f<y.f?1:-1).slice(0,8);
 const cri=[];
-if(!s)cri.push('Sin estatus sanitario: no se ha registrado ninguna analítica.');
+if(!s)cri.push(S.an.some(x=>x.r==f.r)?'Sin estatus sanitario asignado, aunque tiene analíticas registradas.':'Sin estatus sanitario: no se ha registrado ninguna analítica.');
 else if(cad)cri.push('Estatus sin confirmar: la última analítica tiene más de '+CAD+' meses.');
 if(s=='I')cri.push('Granja inestable.');
 const vi=v3.filter(o=>est(o.o,FD)=='I');
@@ -372,38 +366,7 @@ if(!f.h)cri.push('Sin hidrólisis autorizada: depende de la recogida de cadáver
 if(a&&a.i&&a.i!='No')cri.push('Riesgo de inundación: '+a.i+'.');
 if(a&&a.h!==null&&a.h<100)cri.push('Cauce o acequia a '+dm(a.h)+'.');
 const fi=(t,v)=>`<tr><td>${t}</td><td>${v}</td></tr>`;
-const H=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>PCER - ${esc(f.r)}</title><style>
-*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
-@page{size:A4;margin:10mm}
-body{font:9.5pt Arial,Helvetica,sans-serif;color:#1b2a20;margin:0}
-.cab{background:#1A4731;color:#fff;padding:10px 13px;border-radius:5px 5px 0 0}
-.cab h1{font-size:15pt;margin:0 0 2px;letter-spacing:.3px}
-.cab h2{font-size:10.5pt;margin:0;font-weight:400;color:#A9D08E}
-.sub{background:#106A1B;color:#fff;padding:4px 13px;font-size:9pt;border-radius:0 0 5px 5px;margin-bottom:11px}
-h3{font-size:10.5pt;color:#1A4731;margin:13px 0 5px;padding-bottom:2px;border-bottom:1.6px solid #A9D08E}
-table.d{border-collapse:collapse;width:100%;margin-bottom:4px}
-table.d td{border:1px solid #d7e2d9;padding:3px 7px;vertical-align:top}
-table.d td:first-child{background:#f2f7f2;width:38%;color:#44584a}
-table.l{border-collapse:collapse;width:100%;font-size:8.5pt}
-table.l th{background:#1A4731;color:#fff;padding:3px 5px;text-align:left;font-weight:700}
-table.l td{border-bottom:1px solid #e0e8e1;padding:2.5px 5px}
-table.c{border-collapse:separate;border-spacing:4px 0;width:100%;margin:0 -4px 10px}
-table.c td{border-radius:4px;padding:7px 4px;text-align:center;border:1px solid rgba(0,0,0,.08);background:#f2f7f2}
-.n{font:700 16pt Arial;line-height:1;color:#1A4731}.t{font-size:7.5pt;margin-top:1px;color:#5c6b61}
-.cri{background:#FDF3F2;border:1.4px solid #D32F2F;border-radius:5px;padding:8px 11px;margin:10px 0}
-.cri b{color:#B3261E}.cri ul{margin:4px 0 0;padding-left:17px}.cri li{margin:1.5px 0}
-.ok{background:#F1F8F1;border:1.4px solid #2E7D4F;border-radius:5px;padding:8px 11px;margin:10px 0}
-.ot{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
-.ot figure{margin:0;width:calc(25% - 5px);text-align:center}
-.ot img{width:100%;display:block;border:1px solid #9aa89f;border-radius:3px}
-.ot figcaption{font-size:8pt;font-weight:700;color:#1A4731;margin-top:2px}
-.leg{font-size:8pt;color:#5c6b61;margin:4px 0 0}
-.pie{margin-top:12px;border-top:1px solid #c9d8c2;padding-top:5px;font-size:7.5pt;color:#6b7a70}
-.pb{page-break-before:always}
-.no{display:block}@media print{.no{display:none}}
-</style></head><body>
-<div class="no" style="background:#1A4731;padding:8px;text-align:center"><button onclick="window.print()" style="font:700 11pt Arial;background:#fff;color:#1A4731;border:0;border-radius:4px;padding:7px 18px;cursor:pointer">Imprimir o guardar en PDF</button></div>
-<div class="cab"><h1>${esc(f.r)} &nbsp;·&nbsp; ${esc(TI[f.tt]||'')}</h1><h2>${esc(mun(f))} (${esc(com(f))}) &nbsp;·&nbsp; ${esc(f.e||'Sin empresa asignada')}</h2></div>
+return `<div class="cab"><h1>${esc(f.r)} &nbsp;·&nbsp; ${esc(TI[f.tt]||'')}</h1><h2>${esc(mun(f))} (${esc(com(f))}) &nbsp;·&nbsp; ${esc(f.e||'Sin empresa asignada')}</h2></div>
 <div class="sub">Plan de Control de Enfermedades Respiratorias (PRRS) &nbsp;·&nbsp; PROGAPORC, C.V. &nbsp;·&nbsp; Informe de explotación a ${hoy}</div>
 <table class="c"><tr>
 <td><div class="n">${nf(f.n||0)}</div><div class="t">Censo</div></td>
@@ -463,10 +426,55 @@ ${a?`<table class="d">${filasA(a).map(x=>fi(esc(x[0]),esc(x[1]))).join('')}</tab
 <h3>Evolución de la explotación en las ortofotos</h3>
 ${OK.length?`<p class="leg">Mismo encuadre de 600 metros de lado en todas las imágenes, centrado en la explotación. Permite ver en qué vuelo aparecen las construcciones por primera vez.</p><div class="ot">${OK.map(o=>`<figure><img src="${o.url}"><figcaption>${o.a}</figcaption><div style="font-size:7.5pt;color:#5c6b61">${o.d}</div></figure>`).join('')}</div>${ciego?'<p class="leg">Nota: no ha sido posible comprobar automáticamente si todos los vuelos cubren esta zona, así que alguna imagen puede salir en blanco.</p>':`<p class="leg">Se muestran ${OK.length} de los ${ORTOS.length} vuelos consultados. Los que no aparecen no cubren esta ubicación.</p>`}`:'<p class="leg">No se han podido obtener las ortofotos históricas del IGN en este momento.</p>'}
 <div class="pie">Informe generado por la aplicación PCER de PROGAPORC, C.V. el ${hoy}. Censo y clasificación procedentes del Registro General de Explotaciones Ganaderas. Ortofotos del Plan Nacional de Ortofotografía Aérea (IGN). Datos de cartografía ambiental y cinegética de la Generalitat Valenciana. El estatus sanitario refleja la información cargada en la aplicación a la fecha del informe.</div>
-</body></html>`;
+`}
+function cabInf(TIT){return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(TIT)}</title><style>
+*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
+@page{size:A4;margin:10mm}
+body{font:9.5pt Arial,Helvetica,sans-serif;color:#1b2a20;margin:0}
+.cab{background:#1A4731;color:#fff;padding:10px 13px;border-radius:5px 5px 0 0}
+.cab h1{font-size:15pt;margin:0 0 2px;letter-spacing:.3px}
+.cab h2{font-size:10.5pt;margin:0;font-weight:400;color:#A9D08E}
+.sub{background:#106A1B;color:#fff;padding:4px 13px;font-size:9pt;border-radius:0 0 5px 5px;margin-bottom:11px}
+h3{font-size:10.5pt;color:#1A4731;margin:13px 0 5px;padding-bottom:2px;border-bottom:1.6px solid #A9D08E}
+table.d{border-collapse:collapse;width:100%;margin-bottom:4px}
+table.d td{border:1px solid #d7e2d9;padding:3px 7px;vertical-align:top}
+table.d td:first-child{background:#f2f7f2;width:38%;color:#44584a}
+table.l{border-collapse:collapse;width:100%;font-size:8.5pt}
+table.l th{background:#1A4731;color:#fff;padding:3px 5px;text-align:left;font-weight:700}
+table.l td{border-bottom:1px solid #e0e8e1;padding:2.5px 5px}
+table.c{border-collapse:separate;border-spacing:4px 0;width:100%;margin:0 -4px 10px}
+table.c td{border-radius:4px;padding:7px 4px;text-align:center;border:1px solid rgba(0,0,0,.08);background:#f2f7f2}
+.n{font:700 16pt Arial;line-height:1;color:#1A4731}.t{font-size:7.5pt;margin-top:1px;color:#5c6b61}
+.cri{background:#FDF3F2;border:1.4px solid #D32F2F;border-radius:5px;padding:8px 11px;margin:10px 0}
+.cri b{color:#B3261E}.cri ul{margin:4px 0 0;padding-left:17px}.cri li{margin:1.5px 0}
+.ok{background:#F1F8F1;border:1.4px solid #2E7D4F;border-radius:5px;padding:8px 11px;margin:10px 0}
+.ot{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.ot figure{margin:0;width:calc(25% - 5px);text-align:center}
+.ot img{width:100%;display:block;border:1px solid #9aa89f;border-radius:3px}
+.ot figcaption{font-size:8pt;font-weight:700;color:#1A4731;margin-top:2px}
+.leg{font-size:8pt;color:#5c6b61;margin:4px 0 0}
+.pie{margin-top:12px;border-top:1px solid #c9d8c2;padding-top:5px;font-size:7.5pt;color:#6b7a70}
+.pb{page-break-before:always}
+.no{display:block}@media print{.no{display:none}}
+</style></head><body>
+<div class="no" style="background:#1A4731;padding:8px;text-align:center"><button onclick="window.print()" style="font:700 11pt Arial;background:#fff;color:#1A4731;border:0;border-radius:4px;padding:7px 18px;cursor:pointer">Imprimir o guardar en PDF</button></div>
+`}
+async function infGranja(f){return infGranjas(f?[f]:[])}
+async function infGranjas(LG){
+const L=(LG||[]).filter(f=>f&&f.x!=null&&f.ll);
+if(!L.length){okv(0,'Sin granjas','<p>No hay ninguna granja con ubicacion para hacer el informe.</p>');return}
+if(L.length>12&&!confirm('Vas a generar '+L.length+' informes y pedir '+(L.length*ORTOS.length)+' fotos aereas al IGN. Puede tardar varios minutos. Continuar?'))return;
 const w=window.open('','_blank');
-if(!w){okv(0,'Ventana bloqueada','<p>El navegador ha bloqueado la ventana del informe. Permite las ventanas emergentes para esta página y vuelve a intentarlo.</p>');return}
-w.document.write(H);w.document.close()}
+if(!w){okv(0,'Ventana bloqueada','<p>El navegador ha bloqueado la ventana del informe. Permite las ventanas emergentes para esta pagina y vuelve a intentarlo.</p>');return}
+w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Generando</title></head><body style="font:12pt Arial;padding:40px;color:#1A4731">Generando '+L.length+(L.length==1?' informe':' informes')+'. No cierres esta ventana.</body></html>');w.document.close();
+const hoy=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
+const P=[];
+for(let k=0;k<L.length;k++){nota('Informe '+(k+1)+' de '+L.length+': pidiendo las ortofotos al IGN...');
+let o;try{o=await ortosDe(L[k])}catch(e){o={OK:[],ciego:0}}
+P.push(cuerpoG(L[k],o.OK,o.ciego,hoy))}
+const nz=$('#nota');if(nz)nz.style.display='none';
+const TIT=L.length==1?'PCER - '+L[0].r:'PCER - '+L.length+' explotaciones';
+w.document.open();w.document.write(cabInf(TIT)+P.join('<div class="pb"></div>')+'</body></html>');w.document.close()}
 
 function infEmp(){const L=F.filter(pasa);
 if(!L.length){okv(0,'Sin granjas','<p>No hay granjas con los filtros actuales.</p>');return}
@@ -538,11 +546,15 @@ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
 const a=document.createElement('a');a.href=url;a.download='PCER_granjas'+emp+'_'+FD+'.csv';document.body.appendChild(a);a.click();
 setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},2000);
 okv(1,'Listado generado',`<p>Se han exportado <b>${nf(L.length)}</b> granjas${emp?' de '+esc(FI.e):''}.</p><p class="m" style="font-size:12px">Se abre con Excel haciendo doble clic. Las cinco ultimas columnas van en blanco, para que la empresa te devuelva lo que falte o lo que este mal.</p>`)}
-function li(){const a=F.filter(pasa);$('#li').innerHTML=`<p><b>${nf(a.length)}</b> granjas <button id="exp" type="button" title="Descargar la lista filtrada para Excel" style="background:#106A1B;color:#fff;border:0;border-radius:4px;padding:3px 9px;font:12px Arial,sans-serif;cursor:pointer;margin-left:6px">Exportar a Excel</button><button id="infe" type="button" title="Informe en PDF de las granjas filtradas" style="background:#1A4731;color:#fff;border:0;border-radius:4px;padding:3px 9px;font:12px Arial,sans-serif;cursor:pointer;margin-left:5px">Informe PDF</button></p>`+a.slice(0,80).map(f=>`<div class="it" data-r="${f.r}">${dot(est(f,FD))}<b>${f.r}</b> · ${TI[f.tt]}<br><span class="m">${esc(mun(f))} · ${esc(f.e||'Sin asignar')} · ${AS[aso(f)][0]}${prot(f)?` · <b style="color:${PC}">A proteger</b>`:''}${cadu(f,FD)?` · <b>sin confirmar</b>`:''}</span></div>`).join('')+(a.length>80?'<p class="m">Se muestran las 80 primeras. Afina la búsqueda.</p>':'');const be=$('#exp');if(be)be.onclick=expCSV;const bi=$('#infe');if(bi)bi.onclick=infEmp}
+const MG=new Set();
+function nmg(){const b=$("#infm");if(b){b.textContent="Informe por granja ("+MG.size+")";b.style.opacity=MG.size?"1":".55"}}
+function li(){const a=F.filter(pasa);$('#li').innerHTML=`<p><b>${nf(a.length)}</b> granjas <button id="exp" type="button" title="Descargar la lista filtrada para Excel" style="background:#106A1B;color:#fff;border:0;border-radius:4px;padding:3px 9px;font:12px Arial,sans-serif;cursor:pointer;margin-left:6px">Exportar a Excel</button><button id="infe" type="button" title="Informe en PDF de las granjas filtradas" style="background:#1A4731;color:#fff;border:0;border-radius:4px;padding:3px 9px;font:12px Arial,sans-serif;cursor:pointer;margin-left:5px">Informe PDF</button><button id="infm" type="button" title="Informe completo de cada granja marcada" style="background:#44584a;color:#fff;border:0;border-radius:4px;padding:3px 9px;font:12px Arial,sans-serif;cursor:pointer;margin-left:5px">Informe por granja (0)</button></p>`+a.slice(0,80).map(f=>`<div class="it" data-r="${f.r}"><input type="checkbox" class="mg" data-g="${f.r}" ${MG.has(f.r)?"checked":""} title="Marcar para el informe" style="margin:0 6px 0 0;vertical-align:0">${dot(est(f,FD))}<b>${f.r}</b> · ${TI[f.tt]}<br><span class="m">${esc(mun(f))} · ${esc(f.e||'Sin asignar')} · ${AS[aso(f)][0]}${prot(f)?` · <b style="color:${PC}">A proteger</b>`:''}${cadu(f,FD)?` · <b>sin confirmar</b>`:''}</span></div>`).join('')+(a.length>80?'<p class="m">Se muestran las 80 primeras. Afina la búsqueda.</p>':'');const be=$('#exp');if(be)be.onclick=expCSV;const bi=$('#infe');if(bi)bi.onclick=infEmp;
+$('#li').querySelectorAll('.mg').forEach(c=>{c.onclick=e=>e.stopPropagation();c.onchange=e=>{e.stopPropagation();const r=e.target.dataset.g;e.target.checked?MG.add(r):MG.delete(r);nmg()}});
+const bm=$('#infm');if(bm)bm.onclick=()=>{if(!MG.size)return okv(0,'Ninguna granja marcada','<p>Marca la casilla de las granjas que quieras incluir y vuelve a pulsar.</p>');infGranjas([...MG].map(r=>IX[r]).filter(Boolean))};nmg()}
 T.granjas.d=()=>{li();$('#q').oninput=e=>{FI.q=e.target.value;li();pinta()};document.querySelectorAll('[data-f]').forEach(s=>s.onchange=()=>{FI[s.dataset.f]=s.value;li();pinta()})};
 const ficha=f=>{SEL=f;pinta();ir('ficha',f)};
 const zonasDe=f=>S.z.filter(z=>enZona(z,z.R).some(o=>o.f===f)).map(z=>z.n);
-T.ficha=f=>{const s=est(f,FD),v=F.filter(o=>o!==f).map(o=>({o,d:dis(o,f)})).filter(o=>o.d<=5000).sort((a,b)=>a.d-b.d),c=S.co[f.r],n2=v.filter(o=>o.d<=2000);return`<button class="b s x" data-a="lista">← Granjas</button><h2>${f.r}</h2>${f.nueva?`<p class="av">Granja añadida a mano, no viene del censo oficial.${f.ap?' Ubicación aproximada (centro del municipio): corrígela con «Corregir ubicación».':''}</p>`:''}${(()=>{const c=cadu(f,FD),u=ultAn(f,FD);return `<p>${dot(s)}<b>${ST[s][0]}</b> a ${fd(FD)}`+(s?`<br><span class="m">${u?`Última analítica: ${fd(u)}, hace ${meses(u,FD)} meses.`:'Estatus del censo inicial, sin analítica registrada.'}</span>`:'')+(c?`<br><b>Estatus sin confirmar:</b> han pasado más de ${CAD} meses.`:'')})()}<p style="display:none">${prot(f)?`<br><b style="color:${PC}">Granja a proteger</b>`:''}</p><table><tr><td>Tipo</td><td><select id="et">${op(TI,f.tt)}</select><span class="m">REGA: ${esc(f.z)}</span></td></tr><tr><td>Municipio</td><td>${esc(mun(f))} (${esc(com(f))})</td></tr><tr><td>Empresa</td><td><input id="ee" list="le" value="${esc(f.e)}" placeholder="Sin asignar"><datalist id="le">${op(EMP())}</datalist></td></tr><tr><td>PROGAPORC</td><td><select id="eas">${op(nom0(AS),aso(f))}</select></td></tr><tr><td>Censo / capacidad</td><td>${nf(f.n)} / ${nf(f.c)}</td></tr><tr><td>Zonas</td><td>${esc(zonasDe(f).join(', ')||'Ninguna')}</td></tr><tr><td>Vecinas</td><td>${f.v1||0} a 1 km, ${n2.length} a 2 km, ${f.v3||0} a 3 km, ${v.length} a 5 km</td></tr><tr><td>Censo porcino alrededor</td><td>${nf(f.w1||0)} a 1 km &middot; <b>${nf(f.w3||0)} a 3 km</b> &middot; ${nf(f.w5||0)} a 5 km<br><span class="m">Densidad del entorno: <b>${PRE(f)[0]}</b></span></td></tr><tr><td>Municipio con sobreabundancia de jabalí</td><td>${jab(f)?'Sí':'No'}</td></tr><tr><td>Coto</td><td id="cot">${cotxt(c)}</td></tr></table><h3>Purines y medio ambiente</h3>${amb(f)?`<table>${filasA(amb(f)).map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}</table>`:`<p class="m">${c?.am?'La granja ha cambiado de ubicación: vuelve a consultar.':'Sin consultar.'}</p>`}<button class="b s" data-a="coto">Consultar coto y entorno</button><button class="b s" data-a="infg" style="background:#1A4731;color:#fff">Informe completo de la granja</button><br>
+T.ficha=f=>{const s=est(f,FD),v=F.filter(o=>o!==f).map(o=>({o,d:dis(o,f)})).filter(o=>o.d<=5000).sort((a,b)=>a.d-b.d),c=S.co[f.r],n2=v.filter(o=>o.d<=2000);return`<button class="b s x" data-a="lista">← Granjas</button><h2>${f.r}</h2>${f.nueva?`<p class="av">Granja añadida a mano, no viene del censo oficial.${f.ap?' Ubicación aproximada (centro del municipio): corrígela con «Corregir ubicación».':''}</p>`:''}${(()=>{const c=cadu(f,FD),u=ultAn(f,FD);return `<p>${dot(s)}<b>${ST[s][0]}</b> a ${fd(FD)}`+(s?`<br><span class="m">${u?`Última analítica: ${fd(u)}, hace ${meses(u,FD)} meses.`:'Estatus del censo inicial, sin analítica registrada.'}</span>`:'')+(c?`<br><b>Estatus sin confirmar:</b> han pasado más de ${CAD} meses.`:'')})()}<p style="display:none">${prot(f)?`<br><b style="color:${PC}">Granja a proteger</b>`:''}</p><table><tr><td>Tipo</td><td><select id="et">${op(TI,f.tt)}</select><span class="m">REGA: ${esc(f.z)}</span></td></tr><tr><td>Municipio</td><td>${esc(mun(f))} (${esc(com(f))})</td></tr><tr><td>Empresa</td><td><input id="ee" list="le" value="${esc(f.e)}" placeholder="Sin asignar"><datalist id="le">${op(EMP())}</datalist></td></tr><tr><td>PROGAPORC</td><td><select id="eas">${op(nom0(AS),aso(f))}</select></td></tr><tr><td>Censo / capacidad</td><td>${nf(f.n)} / ${nf(f.c)}</td></tr><tr><td>Zonas</td><td>${esc(zonasDe(f).join(', ')||'Ninguna')}</td></tr><tr><td>Vecinas</td><td>${f.v1||0} a 1 km, ${n2.length} a 2 km, ${f.v3||0} a 3 km, ${v.length} a 5 km</td></tr><tr><td>Censo porcino alrededor</td><td>${nf(f.w1||0)} a 1 km &middot; <b>${nf(f.w3||0)} a 3 km</b> &middot; ${nf(f.w5||0)} a 5 km<br><span class="m">Densidad del entorno: <b>${PRE(f)[0]}</b></span></td></tr><tr><td>Municipio con sobreabundancia de jabalí</td><td>${jab(f)?'Sí':'No'}</td></tr><tr><td>Coto</td><td id="cot">${cotxt(c)}</td></tr></table><h3>Purines y medio ambiente</h3>${amb(f)?`<table>${filasA(amb(f)).map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}</table>`:`<p class="m">${c?.am?'La granja ha cambiado de ubicación: vuelve a consultar.':'Sin consultar.'}</p>`}<button class="b s" data-a="coto">Consultar coto y entorno</button><button class="b s" data-a="infgr" style="background:#1A4731;color:#fff">Informe completo de la granja</button><br>
 <button class="b" data-a="verr">Ver radios en el mapa</button><button class="b s" data-a="infg">Informe de su entorno</button><button class="b s" data-a="prot">${prot(f)?'Quitar de granjas a proteger':'Marcar como granja a proteger'}</button><button class="b s" data-a="mover">Corregir ubicación</button>${f.nueva?'<button class="b s" data-a="quitag">Quitar del censo</button>':''}${f.a.length?`<div class="av">El censo trae ${f.a.length+1} ubicaciones para este REGA.${f.a.map((p,i)=>`<br>Otra a ${km(Math.hypot(p[0]-f.x,p[1]-f.y))} <button class="b s x" data-a="alt" data-i="${i}">Usar</button>`).join('')}</div>`:''}
 ${S.ed[f.r]?.x?'<button class="b s x" data-a="orig">Volver a la ubicación del censo</button>':''}
 <h3>Documentos${S.doc?` (${S.doc.filter(d=>d.r==f.r).length})`:''}</h3>${S.doc?`<p class="m">Fichas de logística, autorizaciones, planos, informes… Quedan guardados con la granja y los ve cualquier usuario de la app.</p><div class="g"><label>Tipo<select id="dt">${op(lista(['Ficha de logística','Autorización del titular','Plano o croquis','Informe','Censo oficial','Fotografía','Otro']))}</select></label><label>Fecha<input id="df" type="date" value="${HOY}" max="${HOY}"></label></div><label class="f">Nota<input id="dn" placeholder="Opcional"></label><label class="b s" style="display:inline-block">Subir documento<input type="file" id="du" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt" hidden></label>
@@ -747,7 +759,7 @@ aplica();pinta();ficha(f);aro([f],[2000,5000],1);okv(1,'Granja añadida al censo
 tip:i=>{const[k,q]=i.split('|'),a=S.an.find(a=>a.id==q),f=IX[a.r];a.cep=k=='c'?'Cepa de campo':'Cepa vacunal';save();const[s]=propone(f,a),ya=est(f,HOY);if(s&&s!=ya&&confirm(`${f.r}: con cepa de campo le correspondería «${ST[s][0]}» desde el ${fd(a.f)}. Ahora está «${ST[ya][0]}». ¿Cambiar el estatus?`)){S.ev.push({id:id(),r:a.r,f:a.f,s,m:`${a.t} de ${fd(a.f)}, cepa de campo${a.b?'. '+a.b:''}`});okEst(fin(),f,s,a.f)}TAB=='ficha'?ficha(SEL):ir('analiticas')},prot:()=>{S.ed[SEL.r]={...S.ed[SEL.r],prot:prot(SEL)?0:1};fin();ficha(SEL)},npdf:()=>{COLA.shift();ir('analiticas')},apdf:()=>window.open(URL.createObjectURL(COLA[0].f)),rpdf:i=>{$('#ar').value=i},vpdf:async i=>{const w=window.open('');const{data,error}=await SB.storage.from('analiticas').download(i);if(error){w?.close();return alert('No se ha podido abrir el PDF.')}const u=URL.createObjectURL(data);if(w)w.location=u;else location.href=u},sal:()=>salir(),lista:()=>ir('granjas'),verr:()=>{aro([SEL],[2000,5000],1);ir('mapa')},infg:()=>{REP=null;RQ={...RQ,a:'granja',v:SEL.r,sec:['res','map','nuc','emp','jab','an','lis','avi']};ir('informes')},mover:()=>{modo={k:'mover',f:SEL};ir('mapa');map.setView(SEL.ll,16);aviso(`Toca la nave de ${SEL.r}. <button class="b s x" data-a="can">Cancelar</button>`)},can:()=>{rl.clearLayers();fin()},
 alt:i=>{const p=SEL.a[+i];S.ed[SEL.r]={...S.ed[SEL.r],x:p[0],y:p[1]};fin();ficha(SEL)},orig:()=>{delete S.ed[SEL.r].x;delete S.ed[SEL.r].y;fin();ficha(SEL)},
 cambia:()=>{const f=$('#nf').value;if(!f||f>HOY)return alert('Pon una fecha válida, no posterior a hoy.');S.ev.push({id:id(),r:SEL.r,f,s:$('#ns').value,m:$('#nm').value||'Sin motivo indicado'});fin();ficha(SEL)},qe:i=>{if(confirm('¿Borrar este cambio de estatus?')){S.ev=S.ev.filter(e=>e.id!=i);fin();ficha(SEL)}},nan:()=>ir('analiticas',SEL.r),
-infg:()=>{infGranja(SEL)},
+infgr:()=>{infGranja(SEL)},
 coto:async()=>{const f=SEL;nota('Consultando los servicios oficiales…');try{await coto(f);save();ficha(f)}catch(e){alert('No se ha podido completar la consulta. Prueba otra vez en unos minutos.')}},
 cotos:async()=>{const q=F.filter(f=>!amb(f)),P=t=>{const p=$('#cp');if(p)p.textContent=t};if(AC.oc)return;AC.oc=1;let h=0,m=0,sg=0;try{P('Descargando espacios protegidos (unos 40 MB)…');const c=await Promise.all(NAT.map(([k,s,l])=>wfs(s,l).then(caja)));TODO=Object.fromEntries(NAT.map(([k],i)=>[k,c[i]]));const w=async()=>{while(q.length&&sg<8){const f=q.shift();try{await coto(f);h++;sg=0;if(h%25==0)save()}catch(e){m++;sg++}P(`${h} consultadas, quedan ${q.length}. No cierres la app.`)}};await Promise.all([w(),w(),w()]);P(sg>=8?`El servicio ha dejado de responder. Se han guardado ${h}; pulsa otra vez más tarde.`:`Terminado: ${h} consultadas${m?`, ${m} con error (pulsa otra vez para repetirlas)`:''}.`)}catch(e){P('No se han podido descargar los espacios protegidos. Prueba más tarde.')}save();AC.oc=0},
 zv:i=>{const z=S.z.find(z=>z.id==i);if(z.k=='poli'){rl.clearLayers();map.fitBounds(L.polygon(z.g,{color:'#1A4D2E',fill:false,renderer:rn}).addTo(rl).getBounds())}else aro(z.p.map(r=>IX[r]).filter(Boolean),[...new Set([2000,z.R])],1);ir(innerWidth<801?'mapa':'zonas')},zi:i=>{REP=null;const z=S.z.find(z=>z.id==i);RQ={...RQ,a:'zona',v:i,R:(z.R||5000)/1000,sec:['res','map','nuc','emp','jab','an','lis','avi']};ir('informes')},zb:i=>{if(confirm('¿Borrar esta zona?')){S.z=S.z.filter(z=>z.id!=i);save();pinta();ir('zonas')}},
@@ -776,7 +788,7 @@ map.fitBounds(L.latLngBounds(F.map(f=>f.ll)));leyenda();pinta();pintaIns();ir(in
 window.reintenta=()=>sincroniza(S);el('#sync').onclick=()=>{if(pend)sincroniza(S)};
 if(PRUEBA)window.T={prot,F,amb,coto,get S(){return S},enZona,cuenta,HOY,aso,IX};
 }
-const VER='28',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
+const VER='29',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
 const PRUEBA=location.hostname=='127.0.0.1';
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 inicio();
