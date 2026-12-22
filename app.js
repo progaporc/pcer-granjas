@@ -342,6 +342,27 @@ ${ar}${ins}${vec}
 <text x="12" y="${W-30}" font-size="10.5" font-weight="700" fill="#fff" style="paint-order:stroke;stroke:#000;stroke-width:2.6">1 km</text>
 </svg></div>`}
 async function ortosDe(f){const R=await Promise.all(ORTOS.map(async o=>({...o,...await cargaOrto(ortoURL(f,o.l,330,600))})));const OK=R.filter(o=>o.ok);return{OK,ciego:OK.some(o=>o.ciego)}}
+const WCAT='https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx';
+function catURL(f,px,m){const la=f.ll[0],lo=f.ll[1],dla=(m/2)/111320,dlo=(m/2)/(111320*Math.cos(la*Math.PI/180));
+return WCAT+'?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=Catastro&STYLES=&SRS=EPSG:4326&BBOX='+[(lo-dlo).toFixed(7),(la-dla).toFixed(7),(lo+dlo).toFixed(7),(la+dla).toFixed(7)].join(',')+'&WIDTH='+px+'&HEIGHT='+px+'&FORMAT=image/png'}
+function cuadro(url,W,tit,lado,cruz){
+const e1=(()=>{for(const v of [200,100,50,25,10]){const p=v/lado*W;if(p<W*.45&&p>W*.14)return[v,p]}return[50,50/lado*W]})();
+return `<figure style="margin:0;flex:1 1 0">
+<div style="font-size:8pt;color:#44584a;margin:0 0 2px">${tit}</div>
+<div style="position:relative;width:100%;border:.8px solid #9aa89f;line-height:0">
+<img src="${url}" width="${W}" height="${W}" style="display:block;width:100%;height:auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W}" style="position:absolute;left:0;top:0;width:100%;height:100%">
+${cruz?`<g stroke="#D32F2F" stroke-width="1.6"><line x1="${W/2}" y1="${W/2-16}" x2="${W/2}" y2="${W/2-6}"/><line x1="${W/2}" y1="${W/2+6}" x2="${W/2}" y2="${W/2+16}"/><line x1="${W/2-16}" y1="${W/2}" x2="${W/2-6}" y2="${W/2}"/><line x1="${W/2+6}" y1="${W/2}" x2="${W/2+16}" y2="${W/2}"/></g><circle cx="${W/2}" cy="${W/2}" r="3.2" fill="#D32F2F" stroke="#fff" stroke-width="1.1"/>`:''}
+<g font-family="Arial" font-size="8.5" fill="#fff" style="paint-order:stroke;stroke:#000;stroke-width:2.2">
+<text x="${W-9}" y="15" text-anchor="end" font-weight="700">N</text></g>
+<rect x="8" y="${W-14}" width="${e1[1].toFixed(1)}" height="4" fill="#fff" stroke="#000" stroke-width=".8"/>
+<text x="8" y="${W-18}" font-family="Arial" font-size="8.5" font-weight="700" fill="#fff" style="paint-order:stroke;stroke:#000;stroke-width:2.2">${e1[0]} m</text>
+</svg></div></figure>`}
+function mapaDet(f,lado){
+return `<div style="display:flex;gap:9px;margin:3px 0 2px">
+${cuadro(ortoURL(f,'PNOA2024',620,lado),620,'a) Ortofoto a\u00e9rea (PNOA)',lado,1)}
+${cuadro(catURL(f,620,lado),620,'b) Parcelario catastral',lado,1)}
+</div>`}
 function bbxM(ms){let a0=99,a1=-99,o0=999,o1=-999;
 ms.forEach(m=>(m.g||[]).forEach(p=>p.forEach(q=>{for(let i=0;i<q.length;i+=2){const c=q[i];if(c[0]<o0)o0=c[0];if(c[0]>o1)o1=c[0];if(c[1]<a0)a0=c[1];if(c[1]>a1)a1=c[1]}})));
 return a1<-90?null:[a0,o0,a1,o1]}
@@ -448,7 +469,10 @@ ${fi('Analíticas registradas',S.an.filter(x=>x.r==f.r).length)}
 ${an.length?`<table class="l"><tr><th>Fecha</th><th>Técnica</th><th>Muestra</th><th>Boletín</th><th>Determ.</th><th>Positivas</th><th>Cepa</th></tr>${an.map(x=>`<tr><td>${fd(x.f)}</td><td>${esc(x.t||'')}</td><td>${esc(x.mu||'')}</td><td>${esc(x.b||'')}</td><td>${x.n??''}</td><td>${x.pos??''}</td><td>${esc(x.cep||'')}</td></tr>`).join('')}</table>`:''}
 <h3>El entorno de la explotación</h3>
 ${mapaEnt(f,660,12000)}
-<p class="leg">Ortofoto PNOA. Círculo rojo: la explotación. Círculos blancos: 1, 3 y 5 km. Puntos de color: granjas vecinas según su estatus (${Object.keys(ST).map(k=>`<span style="color:${ST[k][1]=='#fff'?'#777':ST[k][1]};font-weight:700">■</span> ${ST[k][0]}`).join(' &nbsp; ')}). Cuadrados: <span style="color:#106A1B;font-weight:700">■</span> fábricas de pienso, <span style="color:#7B2D26;font-weight:700">■</span> mataderos.</p>
+<p class="leg"><b>Figura 2.</b> Ortofoto PNOA. Círculo rojo: la explotación. Círculos blancos: 1, 3 y 5 km. Puntos de color: granjas vecinas según su estatus (${Object.keys(ST).map(k=>`<span style="color:${ST[k][1]=='#fff'?'#777':ST[k][1]};font-weight:700">■</span> ${ST[k][0]}`).join(' &nbsp; ')}). Cuadrados: <span style="color:#106A1B;font-weight:700">■</span> fábricas de pienso, <span style="color:#7B2D26;font-weight:700">■</span> mataderos.</p>
+<h3>Detalle de la explotación</h3>
+${mapaDet(f,400)}
+<p class="leg" style="margin:1px 0 10px"><b>Figura 3.</b> Detalle de la explotación sobre un encuadre de 400 metros de lado: a la izquierda, ortofoto aérea; a la derecha, el mismo encuadre sobre el parcelario catastral. La cruz roja marca la ubicación registrada. Fuente: Instituto Geográfico Nacional (PNOA) y Dirección General del Catastro.</p>
 <h3>Densidad porcina del entorno</h3>
 <table class="l"><tr><th>Radio</th><th>Granjas</th><th>Censo porcino</th></tr>
 <tr><td>1 km</td><td>${f.v1||0}</td><td>${nf(f.w1||0)}</td></tr>
@@ -842,7 +866,7 @@ map.fitBounds(L.latLngBounds(F.map(f=>f.ll)));leyenda();pinta();pintaIns();ir(in
 window.reintenta=()=>sincroniza(S);el('#sync').onclick=()=>{if(pend)sincroniza(S)};
 if(PRUEBA)window.T={prot,F,amb,coto,get S(){return S},enZona,cuenta,HOY,aso,IX};
 }
-const VER='38',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
+const VER='39',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
 const PRUEBA=location.hostname=='127.0.0.1';
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 inicio();
