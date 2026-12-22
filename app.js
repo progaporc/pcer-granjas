@@ -119,7 +119,7 @@ function pintaNom(){nomG.clearLayers();if(!map.hasLayer(munl)||map.getZoom()<9)r
 for(const m of MUNC){if(k>110)break;if(!b.contains(m.c))continue;k++;
 L.marker(m.c,{interactive:false,keyboard:false,opacity:0,icon:L.divIcon({className:'',html:'',iconSize:[1,1]})})
 .bindTooltip(m.h,{permanent:true,direction:'center',className:'mn',offset:[0,0]}).addTo(nomG)}}
-map.on('moveend zoomend layeradd layerremove',e=>{if(e&&e.layer&&e.layer._tooltip)return;pintaNom()});
+map.on('moveend zoomend',pintaNom);
 nomG.addTo(map);setTimeout(pintaNom,400);
 const CM=L.control({position:'topleft'});
 CM.onAdd=()=>{const d=L.DomUtil.create('div','irm');
@@ -287,6 +287,70 @@ const EMP=()=>lista(F.map(f=>f.e)),COM=lista(F.map(com)),MUL=Object.fromEntries(
 const dot=s=>`<span class="dot" style="background:${ST[s][1]}"></span>`;
 const nom0=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v[0]]));
 T.granjas=()=>`<h2>Granjas</h2><input id="q" placeholder="Buscar REGA, municipio o empresa" value="${esc(FI.q)}"><div class="g fi"><label>Tipo<select data-f="t">${op(TI,FI.t,'Todos')}</select></label><label>Estatus<select data-f="s"><option value="*">Todos</option>${op(Object.fromEntries(Object.entries(ST).map(([k,v])=>[k,v[0]])),FI.s)}</select></label><label>PROGAPORC<select data-f="a"><option value="*">Todas</option>${op(nom0(AS),FI.a)}</select></label><label>Empresa<select data-f="e"><option value="">Todas</option>${op({'-':'Sin asignar',...EMP()},FI.e)}</select></label><label>Comarca<select data-f="c">${op(COM,FI.c,'Todas')}</select></label><label>Jabalí<select data-f="j">${op({1:'Sí',0:'No'},FI.j,'Todas')}</select></label><label>Medio ambiente<select data-f="m">${op(nom0(CD),FI.m,'Todos')}</select></label><label>A proteger<select data-f="p">${op({1:'Sí',0:'No'},FI.p,'Todas')}</select></label></div><div id="li"></div>`;
+
+function mapaSVG(L,W,H){
+if(!L.length)return '';
+let x0=999,x1=-999,y0=99,y1=-99;
+L.forEach(f=>{const p=f.ll;if(!p)return;if(p[1]<x0)x0=p[1];if(p[1]>x1)x1=p[1];if(p[0]<y0)y0=p[0];if(p[0]>y1)y1=p[0]});
+if(x1<-900)return '';
+const mx=Math.max((x1-x0)*.12,.05),my=Math.max((y1-y0)*.12,.04);
+x0-=mx;x1+=mx;y0-=my;y1+=my;
+const kx=Math.cos((y0+y1)/2*Math.PI/180);
+const dx=(x1-x0)*kx,dy=(y1-y0),s=Math.min(W/dx,H/dy);
+const AW=dx*s,AH=dy*s;
+const px=lo=>((lo-x0)*kx*s).toFixed(1),py=la=>((y1-la)*s).toFixed(1);
+const dentro=(a,b)=>a>=x0&&a<=x1&&b>=y0&&b<=y1;
+let paths='';
+for(const m of MUN){let hay=false;
+ for(const p of (m.g||[])){for(const a of p){for(let i=0;i<a.length;i+=4){if(dentro(a[i][0],a[i][1])){hay=true;break}}if(hay)break}if(hay)break}
+ if(!hay)continue;
+ for(const p of (m.g||[])) for(const a of p){
+  if(a.length<4)continue;let d='';
+  for(let i=0;i<a.length;i+=2)d+=(i?'L':'M')+px(a[i][0])+' '+py(a[i][1]);
+  paths+=`<path d="${d}Z" fill="#f4f8f2" stroke="#c3d4c7" stroke-width=".5"/>`}}
+const pts=L.filter(f=>f.ll).map(f=>{const c=PRE(f)[1];
+ return `<circle cx="${px(f.ll[1])}" cy="${py(f.ll[0])}" r="2.6" fill="${c}" stroke="#1b2a20" stroke-width=".5"/>`}).join('');
+return `<svg xmlns="http://www.w3.org/2000/svg" width="${AW.toFixed(0)}" height="${AH.toFixed(0)}" viewBox="0 0 ${AW.toFixed(0)} ${AH.toFixed(0)}" style="max-width:100%;border:1px solid #c3d4c7;background:#fff">${paths}${pts}</svg>`}
+
+function infEmp(){const L=F.filter(pasa);
+if(!L.length){okv(0,'Sin granjas','<p>No hay granjas con los filtros actuales.</p>');return}
+const emp=FI.e&&FI.e!='-'?FI.e:(FI.e=='-'?'Sin empresa asignada':'Todas las empresas');
+const hoy=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
+const cen=L.reduce((k,f)=>k+(+f.n||0),0);
+const sd=L.filter(f=>!est(f,FD)).length;
+const alt=L.filter(f=>{const p=PRE(f)[0];return p=='Alta'||p=='Muy alta'}).length;
+const hid=L.filter(f=>f.h).length;
+const porMun={};L.forEach(f=>{const m=mun(f)||'Sin municipio';(porMun[m]=porMun[m]||[]).push(f)});
+const muns=Object.keys(porMun).sort((a,b)=>a.localeCompare(b,'es'));
+const svg=mapaSVG(L,640,430);
+const cif=(n,t,c)=>`<td style="border:1px solid #c9d8c2;padding:7px 10px;text-align:center"><div style="font:700 19pt Arial;color:${c||'#1A4731'};line-height:1.1">${n}</div><div style="font-size:8.5pt;color:#5c6b61">${t}</div></td>`;
+const h=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>PCER - ${esc(emp)}</title><style>
+@page{size:A4;margin:13mm}body{font:10pt Arial,Helvetica,sans-serif;color:#1b2a20;margin:0}
+h1{font-size:15pt;color:#1A4731;margin:0 0 2px}h2{font-size:11.5pt;color:#106A1B;margin:0 0 9px;font-weight:600}
+.cab{border-bottom:2.5px solid #106A1B;padding-bottom:7px;margin-bottom:10px}
+table.c{border-collapse:collapse;width:100%;margin-bottom:11px}
+table.l{border-collapse:collapse;width:100%;font-size:8.5pt;margin-top:4px}
+table.l th{background:#A9D08E;color:#1A4731;text-align:left;padding:3px 5px;border:.5px solid #7fae68}
+table.l td{padding:2.5px 5px;border:.5px solid #c9d8c2;vertical-align:top}
+.leg{font-size:8.5pt;color:#5c6b61;margin:4px 0 0}
+.leg i{display:inline-block;width:9px;height:9px;border:1px solid #1b2a20;border-radius:50%;vertical-align:-1px;margin:0 3px 0 9px}
+.pie{font-size:8pt;color:#5c6b61;margin-top:10px;border-top:1px solid #cfd8d2;padding-top:6px}
+@media print{tr{page-break-inside:avoid}thead{display:table-header-group}.sal{page-break-before:always}}
+</style></head><body>
+<div class="cab"><h1>Plan de Control de Enfermedades Respiratorias</h1><h2>PROGAPORC, C.V. &middot; ${esc(emp)}</h2></div>
+<table class="c"><tr>${cif(nf(L.length),'granjas')}${cif(nf(cen),'animales de censo')}${cif(nf(sd),'sin estatus sanitario',sd?'#C0392B':'#1A4731')}${cif(nf(alt),'en zona de alta presion',alt?'#D35400':'#1A4731')}${cif(nf(hid),'con hidrolisis propia')}</tr></table>
+${svg?`<div style="text-align:center">${svg}</div>
+<p class="leg">Presion de vecindario: <i style="background:#FFF0A8"></i>baja <i style="background:#FDBE6F"></i>media <i style="background:#E8663C"></i>alta <i style="background:#8C2D04"></i>muy alta &nbsp;&nbsp;Fondo: terminos municipales.</p>`:''}
+<p style="margin:12px 0 2px"><b>Granjas por municipio</b></p>
+<table class="l"><thead><tr><th>Municipio</th><th>REGA</th><th>Tipo</th><th style="text-align:right">Censo</th><th>Estatus</th><th>Presion</th></tr></thead><tbody>
+${muns.map(m=>porMun[m].map((f,i)=>`<tr><td>${i?'':esc(m)}</td><td>${esc(f.r)}</td><td>${esc(TI[f.tt]||'')}</td><td style="text-align:right">${nf(f.n||0)}</td><td>${esc(ST[est(f,FD)][0])}</td><td>${PRE(f)[0]}</td></tr>`).join('')).join('')}
+</tbody></table>
+<p class="pie">Informe generado el ${hoy} a partir del censo de PROGAPORC y del registro oficial. La presion de vecindario mide el censo porcino de las granjas situadas a menos de 3 km (baja &lt;2.000 &middot; media &lt;10.000 &middot; alta &lt;30.000 &middot; muy alta &ge;30.000) y es un criterio de trabajo de PROGAPORC, no una clasificacion oficial. Las granjas "sin estatus sanitario" son aquellas de las que no consta ninguna analitica.</p>
+</body></html>`;
+const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);
+const d=fr.contentWindow.document;d.open();d.write(h);d.close();
+setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){}setTimeout(()=>fr.remove(),1800)},450)}
+
 function expCSV(){const L=F.filter(pasa);
 if(!L.length){okv(0,'Sin granjas','<p>No hay ninguna granja con los filtros que tienes puestos.</p>');return}
 const H=['REGA','Municipio','Comarca','Tipo','Clasificacion','Censo','Capacidad','Empresa','PROGAPORC','Estatus sanitario','Ultima analitica','Meses desde la ultima','Sin confirmar (mas de 6 meses)','Hidrolisis autorizada','A proteger','Granjas a 1 km','Granjas a 3 km','Censo porcino a 3 km','Presion de vecindario','Municipio con jabali','REVISAR: datos correctos (S/N)','REVISAR: censo real','REVISAR: fecha ultima analitica','REVISAR: pendiente de muestrear (S/N)','REVISAR: observaciones'];
@@ -299,7 +363,7 @@ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
 const a=document.createElement('a');a.href=url;a.download='PCER_granjas'+emp+'_'+FD+'.csv';document.body.appendChild(a);a.click();
 setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},2000);
 okv(1,'Listado generado',`<p>Se han exportado <b>${nf(L.length)}</b> granjas${emp?' de '+esc(FI.e):''}.</p><p class="m" style="font-size:12px">Se abre con Excel haciendo doble clic. Las cinco ultimas columnas van en blanco, para que la empresa te devuelva lo que falte o lo que este mal.</p>`)}
-function li(){const a=F.filter(pasa);$('#li').innerHTML=`<p><b>${nf(a.length)}</b> granjas <button id="exp" type="button" title="Descargar la lista filtrada para Excel" style="background:#106A1B;color:#fff;border:0;border-radius:4px;padding:3px 9px;font:12px Arial,sans-serif;cursor:pointer;margin-left:6px">Exportar a Excel</button></p>`+a.slice(0,80).map(f=>`<div class="it" data-r="${f.r}">${dot(est(f,FD))}<b>${f.r}</b> · ${TI[f.tt]}<br><span class="m">${esc(mun(f))} · ${esc(f.e||'Sin asignar')} · ${AS[aso(f)][0]}${prot(f)?` · <b style="color:${PC}">A proteger</b>`:''}${cadu(f,FD)?` · <b>sin confirmar</b>`:''}</span></div>`).join('')+(a.length>80?'<p class="m">Se muestran las 80 primeras. Afina la búsqueda.</p>':'');const be=$('#exp');if(be)be.onclick=expCSV}
+function li(){const a=F.filter(pasa);$('#li').innerHTML=`<p><b>${nf(a.length)}</b> granjas <button id="exp" type="button" title="Descargar la lista filtrada para Excel" style="background:#106A1B;color:#fff;border:0;border-radius:4px;padding:3px 9px;font:12px Arial,sans-serif;cursor:pointer;margin-left:6px">Exportar a Excel</button><button id="infe" type="button" title="Informe en PDF de las granjas filtradas" style="background:#1A4731;color:#fff;border:0;border-radius:4px;padding:3px 9px;font:12px Arial,sans-serif;cursor:pointer;margin-left:5px">Informe PDF</button></p>`+a.slice(0,80).map(f=>`<div class="it" data-r="${f.r}">${dot(est(f,FD))}<b>${f.r}</b> · ${TI[f.tt]}<br><span class="m">${esc(mun(f))} · ${esc(f.e||'Sin asignar')} · ${AS[aso(f)][0]}${prot(f)?` · <b style="color:${PC}">A proteger</b>`:''}${cadu(f,FD)?` · <b>sin confirmar</b>`:''}</span></div>`).join('')+(a.length>80?'<p class="m">Se muestran las 80 primeras. Afina la búsqueda.</p>':'');const be=$('#exp');if(be)be.onclick=expCSV;const bi=$('#infe');if(bi)bi.onclick=infEmp}
 T.granjas.d=()=>{li();$('#q').oninput=e=>{FI.q=e.target.value;li();pinta()};document.querySelectorAll('[data-f]').forEach(s=>s.onchange=()=>{FI[s.dataset.f]=s.value;li();pinta()})};
 const ficha=f=>{SEL=f;pinta();ir('ficha',f)};
 const zonasDe=f=>S.z.filter(z=>enZona(z,z.R).some(o=>o.f===f)).map(z=>z.n);
@@ -536,7 +600,7 @@ map.fitBounds(L.latLngBounds(F.map(f=>f.ll)));leyenda();pinta();pintaIns();ir(in
 window.reintenta=()=>sincroniza(S);el('#sync').onclick=()=>{if(pend)sincroniza(S)};
 if(PRUEBA)window.T={prot,F,amb,coto,get S(){return S},enZona,cuenta,HOY,aso,IX};
 }
-const VER='23',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
+const VER='25',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
 const PRUEBA=location.hostname=='127.0.0.1';
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 inicio();
