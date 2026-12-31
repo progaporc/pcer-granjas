@@ -1,4 +1,8 @@
 "use strict";
+const LOGE=[];
+const apunta=m=>{try{LOGE.push(new Date().toTimeString().slice(0,8)+' - '+String(m).slice(0,300));if(LOGE.length>10)LOGE.shift()}catch(e){}};
+addEventListener('error',e=>apunta('ERROR: '+(e.message||'sin texto')+(e.filename?' ['+String(e.filename).split('/').pop()+':'+e.lineno+']':'')));
+addEventListener('unhandledrejection',e=>apunta('ERROR (promesa): '+((e.reason&&e.reason.message)||e.reason||'sin texto')));
 let SB,LAST,cola=Promise.resolve(),pend=false;
 const el=q=>document.querySelector(q),copia=o=>JSON.parse(JSON.stringify(o)),CFG=window.PCER_CONFIG||{};
 const lee=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},pon=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -167,7 +171,7 @@ if(i.type=='radio'){Object.values(base).forEach(l=>map.removeLayer(l));base[i.va
 d.querySelector('.cq').onclick=()=>{d.querySelectorAll('.cg input:checked').forEach(i=>{i.checked=false;map.removeLayer(OV[i.value])});n()};return d};CC.addTo(map);mezcla(leeC('pcer_mz')!='0');setTimeout(iniLey);
 const LG={};let ORD=[];Object.entries(OV).forEach(([n,l])=>{l.on('add',()=>{LG[n]=l;aplicaOp(n,l);leys()});l.on('remove',()=>{delete LG[n];leys()});let f=0;l.on('tileload',()=>f=0);l.on('tileerror',()=>{if(++f==(l==sig?25:4))nota(n.split(' (')[0]+': el servicio oficial no responde ahora.')})});
 function okv(g,t,h,cb){document.querySelector('#okv')?.remove();document.body.insertAdjacentHTML('beforeend',`<div id="okv" role="alertdialog" aria-modal="true" aria-labelledby="okt"><div class="${g?'bien':'maln'}"><button type="button" id="okvx" class="okx" aria-label="Cerrar">&times;</button><div class="okc"><div class="tic">${g?'✓':'!'}</div><h2 id="okt">${t}</h2><div>${h}</div></div><button class="b" id="okvb" type="button">OK</button></div></div>`);const v=$('#okv'),b=v.querySelector('#okvb');const cerrar=()=>{v.remove();removeEventListener('keydown',esc);cb?.()};const esc=e=>{if(e.key=='Escape')cerrar()};b.onclick=cerrar;const x=v.querySelector('#okvx');if(x)x.onclick=cerrar;v.onclick=e=>{if(e.target===v)cerrar()};addEventListener('keydown',esc);b.focus()}
-let nt;function nota(t){const x=$('#nota');x.textContent=t;x.style.display='block';clearTimeout(nt);nt=setTimeout(()=>x.style.display='none',6000)}
+let nt;function nota(t){apunta('Aviso: '+t);const x=$('#nota');x.textContent=t;x.style.display='block';clearTimeout(nt);nt=setTimeout(()=>x.style.display='none',6000)}
 function leys(){ORD=ORD.filter(n=>LG[n]);Object.keys(LG).forEach(n=>{if(!ORD.includes(n))ORD.unshift(n)});ORD.forEach((n,i)=>{const l=LG[n];if(l.setZIndex)l.setZIndex(500-i*10)});
 const x=$('#lcap');if(!x)return;const PR=['Granjas a proteger','Radio de 2 km','Radio de 5 km'],A=ORD.filter(n=>!PR.includes(n));
 x.innerHTML=A.length?`<div class="lch"><b>Capas activas</b><button type="button" data-mz>${PA.style.mixBlendMode=='multiply'?'Mezcla: sí':'Mezcla: no'}</button></div>`+A.map((n,i)=>{const l=LG[n],lg=l.options&&l.options.leg,v=Math.round((OPL[n]??(l.setOpacity?.85:1))*100);
@@ -808,6 +812,10 @@ const doc=new D.Document({styles:{default:{document:{run:{font:'Arial',size:21}}
 const cc=x=>{x=String(x??'');if(/^[=+\-@]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'};
 // ---------- datos
 T.datos=()=>{const q=dud(F),nc=F.filter(amb).length;return`<h2>Datos</h2>
+<h3 style="margin-top:4px">Contar un problema a Claude</h3>
+<p class="m">Si algo falla o sale un aviso que no entiendes, escribe aqui que estabas haciendo y pulsa el boton. Se copia todo, con los datos tecnicos, y solo tienes que pegarlo en el chat. No se envia nada solo.</p>
+<textarea id="pbq" rows="3" placeholder="Por ejemplo: he soltado el PDF de la analitica de Guadasseques y me sale un aviso que no entiendo"></textarea>
+<button class="b" data-a="parte">Copiar el informe para Claude</button>
 <h3 style="margin-top:4px">Documentos de las granjas</h3>
 <p class="m">Suelta aquí los PDF, de uno en uno o todos a la vez, y la app los coloca sola en la ficha de cada granja: busca el REGA dentro del documento y detecta de qué tipo es. Los que no pueda identificar te los dice al terminar.</p>
 <label class="soltar" id="dlote">Soltar aquí los documentos o pulsar para elegirlos<input type="file" id="dlf" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.csv" style="display:none"></label>
@@ -818,6 +826,23 @@ T.datos.d=()=>{const dl=$('#dlf');if(dl)dl.onchange=e=>{const fs=[...e.target.fi
 const dz=$('#dlote');if(dz){dz.ondragover=e=>{e.preventDefault();e.stopPropagation()};dz.ondrop=e=>{e.preventDefault();e.stopPropagation();document.body.classList.remove('dr');loteDoc([...e.dataTransfer.files])}}
 document.querySelectorAll('[data-as]').forEach(x=>x.onchange=()=>{S.as={...S.as,[x.dataset.as]:x.value};save();pinta()});$('#imp').onchange=async e=>{try{const s=JSON.parse(await e.target.files[0].text());if(!ok(s))throw 0;if(!confirm(`La copia sustituye, para todos los usuarios, lo que hay ahora en Supabase: ${s.ev.length} cambios de estatus y ${s.an.length} analíticas. ¿Cargarla?`))return;const lim=a=>a.filter(o=>IX[o.r]&&/^\d{4}-\d\d-\d\d$/.test(o.f)).map(o=>({...o,id:String(o.id).replace(/\W/g,'')}));S={...s,as:Object.fromEntries(Object.entries(s.as||{}).filter(x=>x[1] in AS)),ed:Object.fromEntries(Object.entries(s.ed).filter(([k])=>IX[k]).map(([k,v])=>{v={...v};if('as' in v&&!(v.as in AS))delete v.as;if('t' in v&&!(v.t in TI))delete v.t;return[k,v]})),ev:lim(s.ev).filter(o=>o.s in ST),an:lim(s.an).map(a=>({...a,n:+a.n||0,pos:+a.pos||0})),z:s.z.map(z=>({...z,id:String(z.id).replace(/\W/g,'')}))};fin();ir('datos')}catch(x){alert('Ese archivo no es una copia válida de la app.')}}};
 // ---------- acciones
+function parte(){const q=$('#pbq'),L=[];
+L.push('PROBLEMA EN LA APP PCER');L.push('');
+L.push('Que estaba haciendo: '+((q&&q.value.trim())||'(no lo ha escrito)'));L.push('');
+L.push('Version '+VER+' del '+VERF);
+L.push('Momento: '+new Date().toLocaleString('es-ES'));
+L.push('Pestana: '+TAB);
+if(typeof SEL!=='undefined'&&SEL)L.push('Granja abierta: '+SEL.r+' - '+mun(SEL)+' ('+(TI[SEL.tt]||SEL.tt)+')');
+L.push('Granjas cargadas: '+F.length+' | analiticas: '+S.an.length+' | estatus: '+S.ev.length+' | zonas: '+S.z.length);
+L.push('Documentos activos: '+(S.doc?'si ('+S.doc.length+')':'no'));
+L.push('Guardado: '+(($('#sync')||{}).textContent||'?'));
+L.push('Conexion: '+(navigator.onLine?'en linea':'sin conexion'));
+L.push('Ventana: '+innerWidth+'x'+innerHeight+' | '+navigator.userAgent);
+L.push('');L.push('ULTIMOS AVISOS Y ERRORES DE LA APP');
+L.push(LOGE.length?LOGE.join('\n'):'(ninguno registrado)');
+const t=L.join('\n');
+const fin=g=>okv(g,g?'Informe copiado':'No se ha podido copiar',g?'<p>Pegalo en el chat con Claude con Ctrl+V. Lleva la version, la pantalla en la que estabas y los ultimos errores.</p>':'<p>Copia el texto a mano desde aqui:</p><textarea rows="10" style="width:100%;font:11px monospace" readonly>'+esc(t)+'</textarea>');
+try{navigator.clipboard.writeText(t).then(()=>fin(1),()=>fin(0))}catch(e){fin(0)}}
 const id=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const okEst=async(g,f,s,d)=>{const b=await g;okv(b,b?'Estatus actualizado':'Todavía no se ha guardado',`<p><b>${f.r}</b> · ${esc(mun(f))}<br>${dot(s)}${ST[s][0]} desde el ${fd(d)}</p>`+(b?'':'<p>No cierres la app. Comprueba la conexión y pulsa <b>Sin guardar</b>, arriba, para reintentarlo.</p>'))};
 const TIPOSD=['Ficha de logística','Autorización del titular','Plano o croquis','Informe','Censo oficial','Fotografía','Otro'];
@@ -862,7 +887,7 @@ try{await guardaDoc(f,x,tp,HOY,'');bien.push([x.name,f,tp])}
 catch(e){mal.push([x.name,/bucket|not found|relation|row-level|permission/i.test(e.message||'')?'falta ejecutar PCER_DOCS.txt en Supabase':(e.message||'no se ha podido subir')])}}
 AC.sb=0;const nz=$('#nota');if(nz)nz.style.display='none';
 pinta();if(SEL)ficha(SEL);
-okv(bien.length?1:0,bien.length?`Colocados ${bien.length} de ${X.length}`:'No se ha colocado ninguno',
+okv(mal.length?(bien.length?1:0):1,mal.length?(bien.length?`Colocados ${bien.length} de ${X.length}`:'No se ha colocado ninguno'):(X.length>1?`OK · los ${X.length} documentos colocados`:'OK · documento colocado'),
 (bien.length?`<table class="l" style="width:100%;font-size:12px;border-collapse:collapse"><tr><th style="text-align:left">Documento</th><th style="text-align:left">Granja</th></tr>${bien.map(b=>`<tr><td style="padding:2px 4px">${esc(b[0])}</td><td style="padding:2px 4px"><b>${esc(b[1].r)}</b><br><span class="m">${esc(mun(b[1]))} · ${esc(b[2])}</span></td></tr>`).join('')}</table>`:'')
 +(mal.length?`<p style="margin-top:8px"><b>Sin colocar (${mal.length}):</b></p>${mal.map(m=>`<p class="m" style="margin:2px 0">${esc(m[0])} — ${esc(m[1])}</p>`).join('')}<p class="m">Esos súbelos a mano desde la ficha de su granja.</p>`:''))}
 async function subeDoc(f,x){if(!x||AC.sb)return;if(x.size>20971520)return alert('El archivo pasa de 20 MB.');
@@ -914,16 +939,16 @@ const bien=await gu;okv(bien,bien?(nu>1?`${nu} pruebas registradas`:'Analítica 
 ace:i=>{const[s,k]=i.split('|'),a=S.an.find(a=>a.id==k);S.ev.push({id:id(),r:a.r,f:a.f,s,m:`${a.t} de ${fd(a.f)}${a.cep?', '+a.cep.toLowerCase():''}${a.b?'. '+a.b:''}`});const g=fin();ficha(IX[a.r]);if(IX[a.r].ll)aro([IX[a.r]],[2000,5000],1);okEst(g,IX[a.r],s,a.f)},qa:i=>{if(confirm('¿Borrar esta analítica? El estatus no cambia.')){S.an=S.an.filter(a=>a.id!=i);save();TAB=='ficha'?ficha(SEL):ir('analiticas')}},
 pre:i=>{lee();REP=null;const p={sit:{a:'cv',v:'',d1:'',sec:['res','map','nuc','cmp','emp','jab','avi']},zon:{a:'zona',v:S.z[0]?.id,R:5,sec:['res','map','nuc','emp','jab','an','lis','avi']},evo:{d1:RQ.d1||INI,sec:['res','map','evo','an']},jab:{sec:['res','map','jab','lis']},amb:{sec:['res','map','amb']},cmp:{sec:['res','map','cmp']}}[i];RQ={...RQ,...p};ir('informes')},
 gen:()=>{lee();try{REP=informe()}catch(e){if(typeof e!='string')throw e;return alert(e)}verRep();$('#rep').scrollIntoView()},word:()=>word().catch(e=>alert('No se ha podido crear el Word.')),pdf:()=>print(),csv:()=>{if(RQ.anon)return alert('La versión para compartir no incluye el listado de granjas.');const r=[['REGA','Provincia','Comarca','Municipio','Tipo','Censo','Capacidad','Empresa','PROGAPORC','A proteger','Estatus','Sobreabundancia jabalí','Coto','Zona vulnerable nitratos','Vulnerabilidad acuífero','Permeabilidad','Cauce más próximo (m)','LIC','ZEPA','Riesgo de inundación','X UTM30','Y UTM30'],...REP.O.map(({f})=>[f.r,PR[f.m.slice(0,2)],com(f),mun(f),TI[f.tt],f.n,f.c,f.e,AS[aso(f)][0],prot(f)?'Sí':'No',ST[est(f,FD)][0],jab(f)?'Sí':'No',S.co[f.r]?(S.co[f.r].m||'Fuera de coto'):'',...(a=>a?[a.ns||a.np?'Sí':'No',a.v,a.p,a.h===null?'>1500':a.h,nt2(a,'lic'),nt2(a,'zepa'),a.i||'No']:Array(7).fill(''))(amb(f)),Math.round(f.x),Math.round(f.y)])];baja(new Blob(['\ufeff'+r.map(l=>l.map(cc).join(';')).join('\r\n')],{type:'text/csv'}),`Granjas_PCER_${FD}.csv`)},
-exp:()=>baja(new Blob([JSON.stringify(S)],{type:'application/json'}),`Copia_PCER_${HOY}.json`)};
+parte:()=>parte(),exp:()=>baja(new Blob([JSON.stringify(S)],{type:'application/json'}),`Copia_PCER_${HOY}.json`)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)return AC[b.dataset.a](b.dataset.i);const r=e.target.closest('.it[data-r]');if(r){const f=IX[r.dataset.r];if(f&&f.ll)map.setView(f.ll,15);ficha(f)}const t=e.target.closest('nav button');if(t)ir(t.dataset.t)});
-let dg=0;const hp=e=>[...(e.dataTransfer?.types||[])].includes('Files');addEventListener('dragenter',e=>{if(hp(e)){dg++;document.body.classList.add('dr')}});addEventListener('dragleave',e=>{if(hp(e)&&--dg<=0){dg=0;document.body.classList.remove('dr')}});addEventListener('dragover',e=>{if(hp(e)){e.preventDefault();e.dataTransfer.dropEffect='copy'}});addEventListener('drop',e=>{dg=0;document.body.classList.remove('dr');if(!hp(e)&&!e.dataTransfer?.files.length)return;e.preventDefault();const fs=[...e.dataTransfer.files];if(TAB=='datos')return loteDoc(fs);if(TAB!='analiticas')ir('analiticas');mete(fs)});
+let dg=0;const hp=e=>[...(e.dataTransfer?.types||[])].includes('Files');addEventListener('dragenter',e=>{if(hp(e)){dg++;document.body.classList.add('dr')}});addEventListener('dragleave',e=>{if(hp(e)&&--dg<=0){dg=0;document.body.classList.remove('dr')}});addEventListener('dragover',e=>{if(hp(e)){e.preventDefault();e.dataTransfer.dropEffect='copy'}});addEventListener('drop',e=>{dg=0;document.body.classList.remove('dr');if(!hp(e)&&!e.dataTransfer?.files.length)return;e.preventDefault();const fs=[...e.dataTransfer.files];apunta('Sueltos '+fs.length+' archivo(s) en "'+TAB+'": '+fs.map(f=>f.name).join(', ').slice(0,200));if(TAB=='datos')return loteDoc(fs);if(TAB!='analiticas')ir('analiticas');mete(fs)});
 $('#fd').value=FD;$('#fd').max=HOY;$('#fd').onchange=e=>{FD=e.target.value||HOY;pinta();if(TAB=='ficha')ficha(SEL);if(TAB=='granjas')li()};
 map.fitBounds(L.latLngBounds(F.map(f=>f.ll)));leyenda();pinta();pintaIns();ir(innerWidth<801?'mapa':'granjas');
 
 window.reintenta=()=>sincroniza(S);el('#sync').onclick=()=>{if(pend)sincroniza(S)};
 if(PRUEBA)window.T={prot,F,amb,coto,get S(){return S},enZona,cuenta,HOY,aso,IX};
 }
-const VER='43',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
+const VER='44',VERF='22/12/2026';el('header b').insertAdjacentHTML('afterend',`<span class="ver">Versión ${VER}</span>`);
 const PRUEBA=location.hostname=='127.0.0.1';
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 inicio();
